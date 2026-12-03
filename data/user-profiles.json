@@ -1,0 +1,338 @@
+[
+  {
+    "id": "650d46fd-3c93-4f61-927b-9386142252de",
+    "email": "pankithainfo@gmail.com",
+    "firstName": "ankitha",
+    "lastName": "ankitha",
+    "phone": "+918977118018",
+    "dateOfBirth": "2005-10-10",
+    "gender": "female",
+    "addresses": [
+      {
+        "id": "address-1796284017168-hot5a3",
+        "label": "office",
+        "type": "shipping",
+        "addressLine1": "dilsuknagar",
+        "addressLine2": "",
+        "city": "hyderabad",
+        "region": "telangana",
+        "postalCode": "500077",
+        "country": "India",
+        "isDefault": true
+      }
+    ],
+    "preferences": {
+      "marketingEmails": true
+    },
+    "createdAt": "2026-12-03T07:46:12.682Z",
+    "updatedAt": "2026-12-03T07:49:43.802Z",
+    "lastLoginAt": "2026-12-03T08:14:19.981Z",
+    "orderHistory": [
+      {
+        "id": "0beee5ed-0088-411f-8432-b7cd3558aa12",
+        "number": "SQ-MX7A9278-60A2",
+        "createdAt": "2026-12-03T08:18:29.348Z",
+        "status": "confirmed",
+        "statusTimeline": [
+          {
+            "status": "confirmed",
+            "label": "Order confirmed",
+            "timestamp": "2026-12-03T08:18:29.348Z"
+          },
+          {
+            "status": "preparing",
+            "label": "Being prepared at the atelier",
+            "timestamp": null
+          },
+          {
+            "status": "shipped",
+            "label": "Handed to the courier",
+            "timestamp": null
+          },
+          {
+            "status": "delivered",
+            "label": "Delivered",
+            "timestamp": null
+          }
+        ],
+        "tracking": {
+          "carrier": null,
+          "trackingNumber": null,
+          "trackingUrl": null
+        },
+        "items": [
+          {
+            "productId": "aurelia-silk-midi-dress",
+            "productName": "Aurelia Silk Midi Dress",
+            "sku": "SQ-AW26-014",
+            "image": "/images/look-two.jpg",
+            "size": "S",
+            "colorIndex": 0,
+            "colorName": "Royal Garnet",
+            "unitPrice": 420,
+            "quantity": 2
+          }
+        ],
+        "subtotal": 840,
+        "total": 840,
+        "shippingAddress": {
+          "firstName": "ankitha",
+          "lastName": "ankitha",
+          "email": "pankithainfo@gmail.com",
+          "phone": "+918977118018",
+          "street": "dilsuknagar",
+          "city": "hyderabad",
+          "state": "telangana",
+          "postal": "500077",
+          "country": "India"
+        },
+        "deliveryMethod": "courier",
+        "paymentMethod": "wallet"
+      },
+      {
+        "id": "eb1daea9-859b-4942-be1f-b5c1a45cc917",
+        "number": "SQ-MX7A7A6E-BF39",
+        "createdAt": "2026-12-03T08:17:06.374Z",
+        "status": "confirmed",
+        "statusTimeline": [
+          {
+            "status": "confirmed",
+            "label": "Order confirmed",
+            "timestamp": "2026-12-03T08:17:06.374Z"
+          },
+          {
+            "status": "preparing",
+            "label": "Being prepared at the atelier",
+            "timestamp": null
+          },
+          {
+            "status": "shipped",
+            "label": "Handed to the courier",
+            "timestamp": null
+          },
+          {
+            "status": "delivered",
+            "label": "Delivered",
+            "timestamp": null
+          }
+        ],
+        "tracking": {
+          "carrier": null,
+          "trackingNumber": null,
+          "trackingUrl": null
+        },
+        "items": [
+          {
+            "productId": "vivienne-organza-blouse",
+            "productName": "Vivienne Organza Blouse",
+            "sku": "SQ-AW26-029",
+            "image": "/images/look-three.jpg",
+            "size": "S",
+            "colorIndex": 0,
+            "colorName": "Dusty Rose",
+            "unitPrice": 285,
+            "quantity": 1
+          }
+        ],
+        "subtotal": 285,
+        "total": 285,
+        "shippingAddress": {
+          "firstName": "ankitha",
+          "lastName": "ankitha",
+          "email": "pankithainfo@gmail.com",
+          "phone": "+918977118018",
+          "street": "dilsuknagar",
+          "city": "hyderabad",
+          "state": "telangana",
+          "postal": "500077",
+          "country": "India"
+        },
+        "deliveryMethod": "courier",
+        "paymentMethod": "wallet"
+      },
+      {
+        "id": "a85b94d8-2d98-47d9-8717-8fdb57574c22",
+        "number": "SQ-MX7A46D8-D24A",
+        "createdAt": "2026-12-03T08:14:41.468Z",
+        "status": "confirmed",
+        "statusTimeline": [
+          {
+            "status": "confirmed",
+            "label": "Order confirmed",
+            "timestamp": "2026-12-03T08:14:41.468Z"
+          },
+          {
+            "status": "preparing",
+            "label": "Being prepared at the atelier",
+            "timestamp": null
+          },
+          {
+            "status": "shipped",
+            "label": "Handed to the courier",
+            "timestamp": null
+          },
+          {
+            "status": "delivered",
+            "label": "Delivered",
+            "timestamp": null
+          }
+        ],
+        "tracking": {
+          "carrier": null,
+          "trackingNumber": null,
+          "trackingUrl": null
+        },
+        "items": [
+          {
+            "productId": "aurelia-silk-midi-dress",
+            "productName": "Aurelia Silk Midi Dress",
+            "sku": "SQ-AW26-014",
+            "image": "/images/look-two.jpg",
+            "size": "S",
+            "colorIndex": 0,
+            "colorName": "Royal Garnet",
+            "unitPrice": 420,
+            "quantity": 1
+          }
+        ],
+        "subtotal": 420,
+        "total": 420,
+        "shippingAddress": {
+          "firstName": "ankitha",
+          "lastName": "ankitha",
+          "email": "pankithainfo@gmail.com",
+          "phone": "+918977118018",
+          "street": "dilsuknagar",
+          "city": "hyderabad",
+          "state": "telangana",
+          "postal": "500077",
+          "country": "India"
+        },
+        "deliveryMethod": "courier",
+        "paymentMethod": "wallet"
+      },
+      {
+        "id": "af7432ab-c54f-4fdb-b2a4-3f25d6cf00cd",
+        "number": "SQ-MX79O77I-563D",
+        "createdAt": "2026-12-03T08:02:16.062Z",
+        "status": "confirmed",
+        "statusTimeline": [
+          {
+            "status": "confirmed",
+            "label": "Order confirmed",
+            "timestamp": "2026-12-03T08:02:16.062Z"
+          },
+          {
+            "status": "preparing",
+            "label": "Being prepared at the atelier",
+            "timestamp": null
+          },
+          {
+            "status": "shipped",
+            "label": "Handed to the courier",
+            "timestamp": null
+          },
+          {
+            "status": "delivered",
+            "label": "Delivered",
+            "timestamp": null
+          }
+        ],
+        "tracking": {
+          "carrier": null,
+          "trackingNumber": null,
+          "trackingUrl": null
+        },
+        "items": [
+          {
+            "productId": "marlowe-velvet-suit",
+            "productName": "Marlowe Velvet Suit",
+            "sku": "SQ-AW26-021",
+            "image": "/images/look-four.jpg",
+            "size": "S",
+            "colorIndex": 0,
+            "colorName": "Espresso",
+            "unitPrice": 690,
+            "quantity": 1
+          }
+        ],
+        "subtotal": 690,
+        "total": 690,
+        "shippingAddress": {
+          "firstName": "ankitha",
+          "lastName": "ankitha",
+          "email": "pankithainfo@gmail.com",
+          "phone": "+918977118018",
+          "street": "dilsuknagar",
+          "city": "hyderabad",
+          "state": "telangana",
+          "postal": "500077",
+          "country": "India"
+        },
+        "deliveryMethod": "courier",
+        "paymentMethod": "wallet"
+      },
+      {
+        "id": "5697a1eb-59fe-4080-8733-a50d56ac4f69",
+        "number": "SQ-MX79N004-D9CA",
+        "createdAt": "2026-12-03T08:01:20.067Z",
+        "status": "confirmed",
+        "statusTimeline": [
+          {
+            "status": "confirmed",
+            "label": "Order confirmed",
+            "timestamp": "2026-12-03T08:01:20.067Z"
+          },
+          {
+            "status": "preparing",
+            "label": "Being prepared at the atelier",
+            "timestamp": null
+          },
+          {
+            "status": "shipped",
+            "label": "Handed to the courier",
+            "timestamp": null
+          },
+          {
+            "status": "delivered",
+            "label": "Delivered",
+            "timestamp": null
+          }
+        ],
+        "tracking": {
+          "carrier": null,
+          "trackingNumber": null,
+          "trackingUrl": null
+        },
+        "items": [
+          {
+            "productId": "aurelia-silk-midi-dress",
+            "productName": "Aurelia Silk Midi Dress",
+            "sku": "SQ-AW26-014",
+            "image": "/images/look-two.jpg",
+            "size": "S",
+            "colorIndex": 0,
+            "colorName": "Royal Garnet",
+            "unitPrice": 420,
+            "quantity": 1
+          }
+        ],
+        "subtotal": 420,
+        "total": 420,
+        "shippingAddress": {
+          "firstName": "ankitha",
+          "lastName": "ankitha",
+          "email": "pankithainfo@gmail.com",
+          "phone": "+918977118018",
+          "street": "dilsuknagar",
+          "city": "hyderabad",
+          "state": "telangana",
+          "postal": "500077",
+          "country": "India"
+        },
+        "deliveryMethod": "courier",
+        "paymentMethod": "wallet"
+      }
+    ]
+  }
+]
