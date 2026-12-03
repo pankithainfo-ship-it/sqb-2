@@ -1,0 +1,137 @@
+{
+  "products": [
+    {
+      "id": "aurelia-silk-midi-dress",
+      "sku": "SQ-AW26-014",
+      "name": "Aurelia Silk Midi Dress",
+      "price": 420,
+      "category": "Evening Wear",
+      "material": "Garnet Mulberry Silk",
+      "description": "Cut on the bias from 22-momme mulberry silk, featuring a hand-draped cowl neckline, French seams, and an invisible side zip for fluid movement.",
+      "images": ["/images/look-two.jpg", "/images/look-two.jpg"],
+      "colors": [
+        { "name": "Royal Garnet", "hex": "#4e0425" },
+        { "name": "Espresso Velvet", "hex": "#3e302e" },
+        { "name": "Antique Gold", "hex": "#b8860b" }
+      ],
+      "sizes": ["XS", "S", "M", "L", "XL"],
+      "badge": "Atelier favourite",
+      "isNew": false,
+      "specifications": [
+        { "label": "Composition", "value": "100% Mulberry Silk (22 Momme)" },
+        { "label": "Atelier turnaround", "value": "Ships in 24h · Custom fit 7–10 days" },
+        { "label": "Care", "value": "Specialist dry clean only" }
+      ]
+    },
+    {
+      "id": "celeste-bridal-gown",
+      "sku": "SQ-BR26-003",
+      "name": "Celeste Bridal Gown",
+      "price": 1480,
+      "category": "Bridal Couture",
+      "material": "Ivory Silk Mikado",
+      "description": "A modern heirloom in luminous ivory mikado silk, with a sculpted bodice, softly structured waist, and a sweeping train finished by hand.",
+      "images": ["/images/hero.jpg", "/images/look-two.jpg"],
+      "colors": [
+        { "name": "Ivory", "hex": "#f0e9dd" },
+        { "name": "Soft Champagne", "hex": "#d9c8a9" }
+      ],
+      "sizes": ["XS", "S", "M", "L", "XL"],
+      "badge": "Made to order",
+      "isNew": true,
+      "specifications": [
+        { "label": "Composition", "value": "Silk Mikado with silk lining" },
+        { "label": "Atelier turnaround", "value": "Made to order · 6–8 weeks" },
+        { "label": "Care", "value": "Specialist bridal cleaning" }
+      ]
+    },
+    {
+      "id": "marlowe-velvet-suit",
+      "sku": "SQ-AW26-021",
+      "name": "Marlowe Velvet Suit",
+      "price": 690,
+      "category": "Tailored Suits",
+      "material": "Espresso Cotton Velvet",
+      "description": "A quietly confident, tailored silhouette in plush cotton velvet. Finished with a sharp peak lapel, satin lining, and considered interior details.",
+      "images": ["/images/look-four.jpg", "/images/look-three.jpg"],
+      "colors": [
+        { "name": "Espresso", "hex": "#34231f" },
+        { "name": "Midnight", "hex": "#252329" }
+      ],
+      "sizes": ["XS", "S", "M", "L", "XL"],
+      "badge": null,
+      "isNew": false,
+      "specifications": [
+        { "label": "Composition", "value": "Cotton velvet · Satin lining" },
+        { "label": "Atelier turnaround", "value": "Ships in 24h · Custom fit 7–10 days" },
+        { "label": "Care", "value": "Specialist dry clean only" }
+      ]
+    },
+    {
+      "id": "seraphina-satin-slip-gown",
+      "sku": "SQ-AW26-026",
+      "name": "Seraphina Satin Slip Gown",
+      "price": 540,
+      "category": "Evening Wear",
+      "material": "Champagne Silk Charmeuse",
+      "description": "A fluid, floor-skimming slip gown in luminous silk charmeuse, with delicate straps and a graceful draped neckline.",
+      "images": ["/images/look-two.jpg", "/images/hero.jpg"],
+      "colors": [
+        { "name": "Champagne", "hex": "#d6c3a3" },
+        { "name": "Black", "hex": "#242122" }
+      ],
+      "sizes": ["XS", "S", "M", "L"],
+      "badge": null,
+      "isNew": true,
+      "specifications": [
+        { "label": "Composition", "value": "100% Silk Charmeuse" },
+        { "label": "Atelier turnaround", "value": "Ships in 24h · Custom fit 7–10 days" },
+        { "label": "Care", "value": "Specialist dry clean only" }
+      ]
+    },
+    {
+      "id": "vivienne-organza-blouse",
+      "sku": "SQ-AW26-029",
+      "name": "Vivienne Organza Blouse",
+      "price": 285,
+      "category": "Silk Separates",
+      "material": "Dusty Rose Silk Organza",
+      "description": "Airy silk organza lends a romantic softness to this softly gathered blouse, finished with covered buttons and a gentle stand collar.",
+      "images": ["/images/look-three.jpg", "/images/look-two.jpg"],
+      "colors": [
+        { "name": "Dusty Rose", "hex": "#bc8289" },
+        { "name": "Ivory", "hex": "#e9e1d7" }
+      ],
+      "sizes": ["XS", "S", "M", "L", "XL"],
+      "badge": null,
+      "isNew": false,
+      "specifications": [
+        { "label": "Composition", "value": "100% Silk Organza" },
+        { "label": "Atelier turnaround", "value": "Ships in 24h · Custom fit 7–10 days" },
+        { "label": "Care", "value": "Specialist dry clean only" }
+      ]
+    },
+    {
+      "id": "nocturne-silk-evening-cape",
+      "sku": "SQ-AW26-033",
+      "name": "Nocturne Silk Evening Cape",
+      "price": 360,
+      "category": "Evening Wear",
+      "material": "Deep Garnet Silk Crepe",
+      "description": "A graceful finishing layer in deep garnet silk crepe, with a fluid drape and an elegant movement from shoulder to hem.",
+      "images": ["/images/look-four.jpg", "/images/hero.jpg"],
+      "colors": [
+        { "name": "Deep Garnet", "hex": "#4e0425" },
+        { "name": "Midnight", "hex": "#252329" }
+      ],
+      "sizes": ["One size"],
+      "badge": null,
+      "isNew": true,
+      "specifications": [
+        { "label": "Composition", "value": "Silk Crepe" },
+        { "label": "Atelier turnaround", "value": "Ships in 24h" },
+        { "label": "Care", "value": "Specialist dry clean only" }
+      ]
+    }
+  ]
+}
