@@ -274,6 +274,10 @@ async function authenticatedProfile(request) {
   return { token, profiles, profile }
 }
 
+export async function getAuthenticatedAccount(request) {
+  return authenticatedProfile(request)
+}
+
 async function register(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw requestError(400, 'Account details are required.')

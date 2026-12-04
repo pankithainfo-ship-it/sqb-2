@@ -121,5 +121,19 @@
     "postal": "500077",
     "country": "India",
     "deliveryMethod": "courier"
+  },
+  {
+    "id": "210b9512-c485-4f92-b727-19a6e7dc1ae0",
+    "savedAt": "2026-12-04T08:33:40.902Z",
+    "email": "pankithainfo@gmail.com",
+    "phone": "+918977118018",
+    "firstName": "ankitha",
+    "lastName": "ankitha",
+    "street": "dilsuknagar",
+    "city": "hyderabad",
+    "state": "telangana",
+    "postal": "500077",
+    "country": "India",
+    "deliveryMethod": "courier"
   }
 ]
