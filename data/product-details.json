@@ -1,0 +1,29 @@
+{
+  "aurelia-silk-midi-dress": {
+    "productId": "aurelia-silk-midi-dress",
+    "updatedAt": "2026-12-04T09:15:33.797Z",
+    "ratingSummary": {
+      "rating": 5,
+      "ratingsCount": 1,
+      "reviewsCount": 1,
+      "breakdown": {
+        "excellent": 1,
+        "veryGood": 0,
+        "good": 0,
+        "average": 0,
+        "poor": 0
+      }
+    },
+    "reviews": [
+      {
+        "id": "38fe239e-830d-4974-b879-0db098f091f4",
+        "reviewer": "ankitha ankitha",
+        "rating": 5,
+        "postedOn": "4 Dec 2026",
+        "text": "product is good",
+        "helpfulCount": 0,
+        "photos": []
+      }
+    ]
+  }
+}

@@ -122,6 +122,7 @@ function Header({ count, onNavigate, onBag, onAccount, search, setSearch, onSear
           <nav className="desktop-nav" aria-label="Primary navigation">
             <button type="button" onClick={() => onNavigate('home')}>Home</button>
             <button type="button" onClick={() => onNavigate('collections')}>Collections</button>
+            <button type="button" onClick={() => onNavigate('admin')}>Admin</button>
             <a href="#atelier">Our atelier</a>
             <a href="#contact">Contact</a>
             <button type="button" onClick={() => onNavigate('orders')}>Order history</button>
@@ -160,7 +161,7 @@ function Footer({ onNavigate }) {
           <p>Considered design. Exceptional craft. Pieces made to be treasured.</p>
           <span>418 Mercer Promenade, Suite 2B<br />Tuesday – Sunday, 10:00 AM – 7:00 PM</span>
         </div>
-        <div><h3>Explore</h3><button onClick={() => onNavigate('collections')}>All collections</button><a href="#atelier">Our atelier</a></div>
+        <div><h3>Explore</h3><button onClick={() => onNavigate('collections')}>All collections</button><button onClick={() => onNavigate('admin')}>Admin sign in</button><a href="#atelier">Our atelier</a></div>
         <div><h3>Client care</h3><a href="mailto:hello@stylequeenatelier.com">Get in touch</a><a href="#contact">Shipping & returns</a></div>
         <div className="footer-note"><span>THE ATELIER LETTER</span><p>A little inspiration, delivered occasionally.</p><a href="mailto:hello@stylequeenatelier.com">Join our list <Icon>arrow_forward</Icon></a></div>
       </div>
@@ -267,6 +268,616 @@ function OrderTracking({ order, onBack }) {
         <strong>{order.tracking?.trackingNumber || 'Tracking number assigned when dispatched'}</strong>
       </div>
     </section>
+  )
+}
+
+const productDetailHighlights = [
+  { name: 'highlights.color', label: 'Color' },
+  { name: 'highlights.fabric', label: 'Fabric' },
+  { name: 'highlights.type', label: 'Type' },
+  { name: 'highlights.length', label: 'Length' },
+]
+
+const productDetailAttributes = [
+  { name: 'neckCollar', label: 'Neck / Collar' },
+  { name: 'sleeveLength', label: 'Sleeve length' },
+  { name: 'sleeveStyling', label: 'Sleeve styling' },
+  { name: 'printOrPatternType', label: 'Print or pattern type' },
+  { name: 'pattern', label: 'Pattern' },
+  { name: 'surfaceStyling', label: 'Surface styling' },
+  { name: 'netQuantity', label: 'Net quantity' },
+  { name: 'genericName', label: 'Generic name' },
+  { name: 'countryOfOrigin', label: 'Country of origin' },
+]
+
+const ratingBreakdownFields = [
+  { name: 'excellent', label: 'Excellent' },
+  { name: 'veryGood', label: 'Very good' },
+  { name: 'good', label: 'Good' },
+  { name: 'average', label: 'Average' },
+  { name: 'poor', label: 'Poor' },
+]
+
+const emptyProductDetails = (product) => ({
+  productId: product.id,
+  highlights: {
+    color: product.colors[0]?.name || '',
+    fabric: product.material || '',
+    type: product.category || '',
+    length: '',
+  },
+  additionalDetails: Object.fromEntries(productDetailAttributes.map(({ name }) => [name, ''])),
+  seller: { name: '', rating: '', ratingsCount: '' },
+  ratingSummary: {
+    rating: '',
+    ratingsCount: '',
+    reviewsCount: '',
+    breakdown: Object.fromEntries(ratingBreakdownFields.map(({ name }) => [name, ''])),
+  },
+  reviews: [],
+  benefits: ['Lowest Price', 'Cash on Delivery', '7-day Returns'],
+})
+
+const productDetailsToForm = (product, savedDetails) => {
+  const defaults = emptyProductDetails(product)
+  const details = savedDetails || {}
+  const summary = { ...defaults.ratingSummary, ...details.ratingSummary }
+  summary.breakdown = { ...defaults.ratingSummary.breakdown, ...details.ratingSummary?.breakdown }
+  return {
+    ...defaults,
+    ...details,
+    highlights: { ...defaults.highlights, ...details.highlights },
+    additionalDetails: { ...defaults.additionalDetails, ...details.additionalDetails },
+    seller: { ...defaults.seller, ...details.seller },
+    ratingSummary: summary,
+    reviews: (details.reviews || []).map((review) => ({
+      ...review,
+      rating: review.rating ?? '',
+      helpfulCount: review.helpfulCount ?? '',
+      photosText: (review.photos || []).join('\n'),
+    })),
+    benefitsText: (details.benefits || defaults.benefits).join(', '),
+  }
+}
+
+function ProductDetails({
+  product,
+  editable = false,
+  adminToken = '',
+  accountToken = '',
+  accountProfile = null,
+  onNavigate,
+  onDetailsChange,
+}) {
+  const [details, setDetails] = useState(null)
+  const [form, setForm] = useState(() => productDetailsToForm(product))
+  const [editing, setEditing] = useState(editable)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [reviewForm, setReviewForm] = useState({ rating: '5', text: '', photosText: '' })
+  const [reviewSaving, setReviewSaving] = useState(false)
+  const [reviewError, setReviewError] = useState('')
+  const [reviewNotice, setReviewNotice] = useState('')
+
+  useEffect(() => {
+    let active = true
+    fetch(`/api/product-details?productId=${encodeURIComponent(product.id)}`)
+      .then(async (response) => {
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || 'Could not load product details.')
+        return result.details
+      })
+      .then((savedDetails) => {
+        if (!active) return
+        setDetails(savedDetails)
+        setForm(productDetailsToForm(product, savedDetails))
+      })
+      .catch((loadError) => {
+        if (active) setError(`Could not load saved product details: ${loadError.message}`)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => { active = false }
+  }, [product])
+
+  const updateField = (path, value) => {
+    const keys = path.split('.')
+    setForm((current) => {
+      const updated = { ...current }
+      let target = updated
+      let source = current
+      keys.slice(0, -1).forEach((key) => {
+        target[key] = { ...source[key] }
+        target = target[key]
+        source = source[key]
+      })
+      target[keys[keys.length - 1]] = value
+      return updated
+    })
+  }
+
+  const updateReview = (index, field, value) => {
+    setForm((current) => ({
+      ...current,
+      reviews: current.reviews.map((review, reviewIndex) => reviewIndex === index
+        ? { ...review, [field]: value }
+        : review),
+    }))
+  }
+
+  const saveDetails = async (event) => {
+    event.preventDefault()
+    setError('')
+    setNotice('')
+    setSaving(true)
+    const payload = {
+      productId: product.id,
+      highlights: form.highlights,
+      additionalDetails: form.additionalDetails,
+      seller: form.seller,
+      ratingSummary: form.ratingSummary,
+      reviews: form.reviews.map(({ photosText, ...review }) => ({
+        ...review,
+        photos: photosText.split(/\r?\n/).map((photo) => photo.trim()).filter(Boolean),
+      })),
+      benefits: form.benefitsText.split(',').map((benefit) => benefit.trim()).filter(Boolean),
+    }
+
+    try {
+      const response = await fetch('/api/product-details', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        },
+        body: JSON.stringify(payload),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'The server rejected the product details.')
+      setDetails(result.details)
+      setForm(productDetailsToForm(product, result.details))
+      onDetailsChange?.(result.details)
+      setEditing(false)
+      setNotice('Product details saved to the JSON file.')
+    } catch (saveError) {
+      setError(`Could not save product details: ${saveError.message}`)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const submitCustomerReview = async (event) => {
+    event.preventDefault()
+    setReviewError('')
+    setReviewNotice('')
+    setReviewSaving(true)
+
+    try {
+      const response = await fetch('/api/product-reviews', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accountToken}`,
+        },
+        body: JSON.stringify({
+          productId: product.id,
+          rating: reviewForm.rating,
+          text: reviewForm.text,
+          photos: reviewForm.photosText.split(/\r?\n/).map((photo) => photo.trim()).filter(Boolean),
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'The server rejected your review.')
+      setDetails(result.details)
+      setForm(productDetailsToForm(product, result.details))
+      onDetailsChange?.(result.details)
+      setReviewForm({ rating: '5', text: '', photosText: '' })
+      setReviewNotice('Thank you. Your review has been submitted.')
+    } catch (submitError) {
+      setReviewError(submitError.message)
+    } finally {
+      setReviewSaving(false)
+    }
+  }
+
+  const addReview = () => {
+    setForm((current) => ({
+      ...current,
+      reviews: [...current.reviews, {
+        reviewer: '',
+        rating: '',
+        postedOn: '',
+        text: '',
+        helpfulCount: '',
+        photosText: '',
+      }],
+    }))
+  }
+
+  const ratingRows = ratingBreakdownFields.map(({ name, label }) => ({
+    label,
+    count: Number(details?.ratingSummary?.breakdown?.[name] || 0),
+  }))
+  const maximumRatingCount = Math.max(...ratingRows.map(({ count }) => count), 1)
+
+  return (
+    <section className="product-details-section">
+      <div className="product-details-heading">
+        <div><p className="eyebrow">The finer details</p><h2>Product highlights & reviews</h2></div>
+        {editable && <button className="button button-outline" type="button" onClick={() => setEditing((isEditing) => !isEditing)} disabled={loading}>
+          <Icon>{editing ? 'close' : 'edit'}</Icon> {editing ? 'Close editor' : 'Edit details'}
+        </button>}
+      </div>
+      {loading ? <p className="product-details-message">Loading product details…</p> : (
+        <>
+          {error && <p className="product-details-error" role="alert">{error}</p>}
+          {notice && <p className="product-details-success" role="status">{notice}</p>}
+          {editable && editing && (
+            <form className="product-details-form" onSubmit={saveDetails}>
+              <fieldset>
+                <legend>Product highlights</legend>
+                <div className="product-details-form-grid">
+                  {productDetailHighlights.map(({ name, label }) => <label key={name}>{label}<input name={name} value={name.split('.').reduce((value, key) => value[key], form)} onChange={(event) => updateField(name, event.target.value)} maxLength="120" /></label>)}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Additional details</legend>
+                <div className="product-details-form-grid">
+                  {productDetailAttributes.map(({ name, label }) => <label key={name}>{label}<input name={name} value={form.additionalDetails[name]} onChange={(event) => updateField(`additionalDetails.${name}`, event.target.value)} maxLength="160" /></label>)}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Seller details</legend>
+                <div className="product-details-form-grid">
+                  <label>Seller name<input value={form.seller.name} onChange={(event) => updateField('seller.name', event.target.value)} maxLength="120" /></label>
+                  <label>Seller rating (out of 5)<input type="number" min="0" max="5" step="0.1" value={form.seller.rating} onChange={(event) => updateField('seller.rating', event.target.value)} /></label>
+                  <label>Seller ratings count<input type="number" min="0" step="1" value={form.seller.ratingsCount} onChange={(event) => updateField('seller.ratingsCount', event.target.value)} /></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Product ratings</legend>
+                <div className="product-details-form-grid">
+                  <label>Average rating (out of 5)<input type="number" min="0" max="5" step="0.1" value={form.ratingSummary.rating} onChange={(event) => updateField('ratingSummary.rating', event.target.value)} /></label>
+                  <label>Total ratings<input type="number" min="0" step="1" value={form.ratingSummary.ratingsCount} onChange={(event) => updateField('ratingSummary.ratingsCount', event.target.value)} /></label>
+                  <label>Total reviews<input type="number" min="0" step="1" value={form.ratingSummary.reviewsCount} onChange={(event) => updateField('ratingSummary.reviewsCount', event.target.value)} /></label>
+                  {ratingBreakdownFields.map(({ name, label }) => <label key={name}>{label} ratings<input type="number" min="0" step="1" value={form.ratingSummary.breakdown[name]} onChange={(event) => updateField(`ratingSummary.breakdown.${name}`, event.target.value)} /></label>)}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Customer reviews</legend>
+                {form.reviews.map((review, index) => (
+                  <div className="product-review-form" key={`review-${index}`}>
+                    <div className="product-details-form-grid">
+                      <label>Reviewer name<input value={review.reviewer} onChange={(event) => updateReview(index, 'reviewer', event.target.value)} maxLength="120" /></label>
+                      <label>Rating (out of 5)<input type="number" min="0" max="5" step="0.1" value={review.rating} onChange={(event) => updateReview(index, 'rating', event.target.value)} /></label>
+                      <label>Posted on<input value={review.postedOn} onChange={(event) => updateReview(index, 'postedOn', event.target.value)} placeholder="23 Dec 2025" maxLength="40" /></label>
+                      <label>Helpful count<input type="number" min="0" step="1" value={review.helpfulCount} onChange={(event) => updateReview(index, 'helpfulCount', event.target.value)} /></label>
+                      <label className="wide-field">Review<textarea rows="3" value={review.text} onChange={(event) => updateReview(index, 'text', event.target.value)} maxLength="2000" /></label>
+                      <label className="wide-field">Review photo URLs <span className="field-hint">One URL per line, up to 5</span><textarea rows="2" value={review.photosText} onChange={(event) => updateReview(index, 'photosText', event.target.value)} /></label>
+                    </div>
+                    <button className="text-button" type="button" onClick={() => setForm((current) => ({ ...current, reviews: current.reviews.filter((_, reviewIndex) => reviewIndex !== index) }))}>Remove review</button>
+                  </div>
+                ))}
+                <button className="button button-outline" type="button" onClick={addReview}><Icon>add</Icon> Add a review</button>
+              </fieldset>
+              <fieldset>
+                <legend>Shopping benefits</legend>
+                <label className="wide-field">Benefits <span className="field-hint">Separate each benefit with a comma</span><input value={form.benefitsText} onChange={(event) => updateField('benefitsText', event.target.value)} maxLength="500" /></label>
+              </fieldset>
+              <div className="product-details-form-actions">
+                <button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving details…' : 'Save product details'} {!saving && <Icon>save</Icon>}</button>
+                <button className="text-button" type="button" onClick={() => { setForm(productDetailsToForm(product, details)); setEditing(false) }} disabled={saving}>Cancel</button>
+              </div>
+            </form>
+          )}
+          <div className="product-detail-panels">
+            <section className="product-detail-card">
+              <h3>Product Highlights</h3>
+              <div className="product-highlight-grid">
+                {productDetailHighlights.map(({ name, label }) => {
+                  const value = name.split('.').reduce((entry, key) => entry?.[key], details?.highlights)
+                  return value && <div key={name}><span>{label}</span><strong>{value}</strong></div>
+                })}
+              </div>
+              <h4>Additional Details</h4>
+              <dl className="additional-details-list">
+                {productDetailAttributes.map(({ name, label }) => details?.additionalDetails?.[name] && <div key={name}><dt>{label}</dt><dd>{details.additionalDetails[name]}</dd></div>)}
+              </dl>
+              {!details && <p className="product-details-message">Add product highlights and specifications using the form above.</p>}
+            </section>
+            <section className="product-detail-card seller-card">
+              <h3>Sold By</h3>
+              <strong>{details?.seller?.name || 'Seller details not added'}</strong>
+              {details?.seller?.rating !== null && details?.seller?.rating !== undefined && <p>{details.seller.rating} ★ · {(details.seller.ratingsCount || 0).toLocaleString()} Ratings</p>}
+            </section>
+            <section className="product-detail-card product-rating-card">
+              <h3>Product Ratings & Reviews</h3>
+              <div className="product-rating-overview">
+                <strong>{details?.ratingSummary?.rating ?? '—'} <span>★</span></strong>
+                <p>{(details?.ratingSummary?.ratingsCount || 0).toLocaleString()} Ratings<br />{(details?.ratingSummary?.reviewsCount || 0).toLocaleString()} Reviews</p>
+              </div>
+              <div className="rating-breakdown">
+                {ratingRows.map(({ label, count }) => <div key={label}><span>{label}</span><div className="rating-bar"><i style={{ width: `${count / maximumRatingCount * 100}%` }} /></div><b>{count.toLocaleString()}</b></div>)}
+              </div>
+              {details?.reviews?.map((review, index) => (
+                <article className="customer-review" key={`${review.reviewer}-${index}`}>
+                  <div className="customer-review-heading"><strong>{review.reviewer || 'Customer'}</strong><span>{review.rating ?? '—'} ★</span></div>
+                  {review.postedOn && <p className="customer-review-date">Posted on {review.postedOn}</p>}
+                  {review.text && <p>{review.text}</p>}
+                  {review.photos?.length > 0 && <div className="customer-review-photos">{review.photos.map((photo) => <img key={photo} src={photo} alt={`Review by ${review.reviewer || 'customer'}`} loading="lazy" />)}</div>}
+                  {review.helpfulCount > 0 && <span className="customer-review-helpful">Helpful ({review.helpfulCount})</span>}
+                </article>
+              ))}
+              {(!details?.reviews?.length) && <p className="product-details-message">No customer reviews have been added.</p>}
+              {!editable && (
+                <section className="customer-review-entry">
+                  <h4>Write a review</h4>
+                  {accountToken ? (
+                    <form className="product-review-form" onSubmit={submitCustomerReview}>
+                      <p className="reviewing-as">Reviewing as {accountProfile ? `${accountProfile.firstName} ${accountProfile.lastName}` : 'signed-in customer'}</p>
+                      <label>Rating
+                        <select value={reviewForm.rating} onChange={(event) => setReviewForm((current) => ({ ...current, rating: event.target.value }))} required>
+                          <option value="5">5 - Excellent</option>
+                          <option value="4">4 - Very good</option>
+                          <option value="3">3 - Good</option>
+                          <option value="2">2 - Average</option>
+                          <option value="1">1 - Poor</option>
+                        </select>
+                      </label>
+                      <label>Your review
+                        <textarea rows="4" value={reviewForm.text} onChange={(event) => setReviewForm((current) => ({ ...current, text: event.target.value }))} minLength="5" maxLength="2000" required />
+                      </label>
+                      <label>Photo URLs <span className="field-hint">Optional; one HTTP(S) URL per line, up to 5</span>
+                        <textarea rows="2" value={reviewForm.photosText} onChange={(event) => setReviewForm((current) => ({ ...current, photosText: event.target.value }))} />
+                      </label>
+                      {reviewError && <p className="product-details-error" role="alert">{reviewError}</p>}
+                      {reviewNotice && <p className="product-details-success" role="status">{reviewNotice}</p>}
+                      <button className="button button-primary" type="submit" disabled={reviewSaving}>{reviewSaving ? 'Submitting review…' : 'Submit review'}</button>
+                    </form>
+                  ) : (
+                    <div className="review-sign-in">
+                      <p>Sign in to your account to submit a review.</p>
+                      <button className="button button-outline" type="button" onClick={() => onNavigate?.('account')}>Sign in to review</button>
+                    </div>
+                  )}
+                </section>
+              )}
+            </section>
+          </div>
+          {details?.benefits?.length > 0 && <div className="product-benefits">{details.benefits.map((benefit) => <span key={benefit}><Icon>check_circle</Icon>{benefit}</span>)}</div>}
+        </>
+      )}
+    </section>
+  )
+}
+
+function AdminPage({ catalog }) {
+  const [token, setToken] = useState(() => sessionStorage.getItem('sqb-admin-token') || '')
+  const [credentials, setCredentials] = useState({ email: '', password: '' })
+  const [productId, setProductId] = useState(catalog.products[0]?.id || '')
+  const [activeTab, setActiveTab] = useState('overview')
+  const [productDetails, setProductDetails] = useState({})
+  const [detailsLoading, setDetailsLoading] = useState(true)
+  const [detailsError, setDetailsError] = useState('')
+  const [loading, setLoading] = useState(Boolean(sessionStorage.getItem('sqb-admin-token')))
+  const [authenticated, setAuthenticated] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const selectedProduct = catalog.products.find((product) => product.id === productId)
+
+  useEffect(() => {
+    if (!token) return undefined
+    let active = true
+    fetch('/api/admin/session', { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (response) => {
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || 'Admin session has expired.')
+        return result
+      })
+      .then(() => {
+        if (active) {
+          setDetailsLoading(true)
+          setAuthenticated(true)
+        }
+      })
+      .catch((sessionError) => {
+        if (!active) return
+        sessionStorage.removeItem('sqb-admin-token')
+        setToken('')
+        setError(sessionError.message)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [token])
+
+  useEffect(() => {
+    if (!authenticated) return undefined
+    let active = true
+    Promise.all(catalog.products.map(async (product) => {
+      const response = await fetch(`/api/product-details?productId=${encodeURIComponent(product.id)}`)
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || `Could not load details for ${product.name}.`)
+      return [product.id, result.details]
+    }))
+      .then((records) => {
+        if (active) setProductDetails(Object.fromEntries(records.filter(([, details]) => details)))
+      })
+      .catch((loadError) => {
+        if (active) setDetailsError(`Could not load dashboard details: ${loadError.message}`)
+      })
+      .finally(() => {
+        if (active) setDetailsLoading(false)
+      })
+    return () => { active = false }
+  }, [authenticated, catalog])
+
+  const signIn = async (event) => {
+    event.preventDefault()
+    setError('')
+    setSaving(true)
+    setLoading(true)
+    try {
+      const response = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credentials),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Admin sign-in failed.')
+      sessionStorage.setItem('sqb-admin-token', result.token)
+      setDetailsLoading(true)
+      setToken(result.token)
+    } catch (loginError) {
+      setError(loginError.message)
+      setLoading(false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const signOut = async () => {
+    try {
+      const response = await fetch('/api/admin/session', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!response.ok) throw new Error('The server could not end the admin session.')
+    } catch (signOutError) {
+      setError(`Could not sign out: ${signOutError.message}`)
+    } finally {
+      sessionStorage.removeItem('sqb-admin-token')
+      setToken('')
+      setAuthenticated(false)
+      setProductDetails({})
+    }
+  }
+
+  const reviews = catalog.products.flatMap((product) =>
+    (productDetails[product.id]?.reviews || []).map((review, index) => ({
+      ...review,
+      productId: product.id,
+      productName: product.name,
+      key: review.id || `${product.id}-${review.reviewer}-${index}`,
+    })))
+  const totals = catalog.products.reduce((summary, product) => {
+    const ratings = productDetails[product.id]?.ratingSummary || {}
+    const ratingCount = Number(ratings.ratingsCount) || 0
+    return {
+      ratingCount: summary.ratingCount + ratingCount,
+      weightedRating: summary.weightedRating + ((Number(ratings.rating) || 0) * ratingCount),
+      reviewCount: summary.reviewCount + (Number(ratings.reviewsCount) || 0),
+    }
+  }, { ratingCount: 0, weightedRating: 0, reviewCount: 0 })
+  const averageRating = totals.ratingCount ? (totals.weightedRating / totals.ratingCount).toFixed(1) : '—'
+  const chooseProduct = (id) => {
+    setProductId(id)
+    setActiveTab('products')
+  }
+
+  return (
+    <main className="page-main admin-page">
+      <div className="breadcrumbs"><span>Admin</span></div>
+      <section className="account-heading">
+        <p className="eyebrow">Store management</p>
+        <h1>{authenticated ? 'Manage product details' : 'Admin sign in'}</h1>
+        <p>Product highlights, seller details, ratings, and benefits are managed here.</p>
+      </section>
+      {loading ? <div className="account-loading"><span className="loader" /><p>Checking admin access…</p></div> : authenticated ? (
+        <section className="admin-content">
+          <div className="admin-dashboard-heading">
+            <div><p className="eyebrow">Store overview</p><h2>Welcome to your dashboard</h2></div>
+            <button className="text-button" type="button" onClick={signOut}>Sign out</button>
+          </div>
+          <nav className="admin-tabs" aria-label="Admin dashboard sections">
+            {[['overview', 'Overview'], ['products', 'Products'], ['reviews', 'Reviews']].map(([tab, label]) => (
+              <button key={tab} type="button" className={activeTab === tab ? 'active' : ''} aria-current={activeTab === tab ? 'page' : undefined} onClick={() => setActiveTab(tab)}>{label}</button>
+            ))}
+          </nav>
+          {detailsError && <p className="product-details-error" role="alert">{detailsError}</p>}
+          {activeTab === 'overview' && (
+            <>
+              <div className="admin-stat-grid">
+                <article><span>Products</span><strong>{catalog.products.length}</strong><Icon>inventory_2</Icon></article>
+                <article><span>Customer reviews</span><strong>{detailsLoading ? '…' : totals.reviewCount.toLocaleString()}</strong><Icon>rate_review</Icon></article>
+                <article><span>Ratings</span><strong>{detailsLoading ? '…' : totals.ratingCount.toLocaleString()}</strong><Icon>star</Icon></article>
+                <article><span>Average rating</span><strong>{detailsLoading ? '…' : averageRating}</strong><Icon>reviews</Icon></article>
+              </div>
+              <div className="admin-dashboard-grid">
+                <section className="admin-dashboard-panel">
+                  <div className="admin-panel-heading"><div><p className="eyebrow">Catalog</p><h3>Products</h3></div><button className="text-button" type="button" onClick={() => setActiveTab('products')}>Manage all</button></div>
+                  {catalog.products.slice(0, 4).map((product) => (
+                    <article className="admin-product-row" key={product.id}>
+                      <img src={product.images[0]} alt="" />
+                      <div><strong>{product.name}</strong><span>{product.category} · {productDetails[product.id]?.ratingSummary?.rating ?? '—'} ★</span></div>
+                      <button className="text-button" type="button" onClick={() => chooseProduct(product.id)}>Edit</button>
+                    </article>
+                  ))}
+                </section>
+                <section className="admin-dashboard-panel">
+                  <div className="admin-panel-heading"><div><p className="eyebrow">Latest feedback</p><h3>Recent reviews</h3></div><button className="text-button" type="button" onClick={() => setActiveTab('reviews')}>View all</button></div>
+                  {detailsLoading ? <p className="product-details-message">Loading reviews…</p> : reviews.length ? reviews.slice(-4).reverse().map((review) => (
+                    <article className="admin-review-row" key={review.key}>
+                      <div><strong>{review.reviewer || 'Customer'}</strong><span>{review.productName} · {review.rating} ★</span></div>
+                      <p>{review.text}</p>
+                    </article>
+                  )) : <p className="product-details-message">No customer reviews yet.</p>}
+                </section>
+              </div>
+            </>
+          )}
+          {activeTab === 'products' && (
+            <>
+              <label className="admin-product-select">Product
+                <select value={productId} onChange={(event) => setProductId(event.target.value)}>
+                  {catalog.products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+                </select>
+              </label>
+              {selectedProduct && (
+                <ProductDetails
+                  key={selectedProduct.id}
+                  product={selectedProduct}
+                  editable
+                  adminToken={token}
+                  onDetailsChange={(details) => setProductDetails((current) => ({ ...current, [details.productId]: details }))}
+                />
+              )}
+            </>
+          )}
+          {activeTab === 'reviews' && (
+            <section className="admin-reviews-panel">
+              <div className="admin-panel-heading"><div><p className="eyebrow">Customer feedback</p><h3>All reviews</h3></div><span>{reviews.length} reviews</span></div>
+              {detailsLoading ? <p className="product-details-message">Loading reviews…</p> : reviews.length ? reviews.slice().reverse().map((review) => (
+                <article className="admin-review-card" key={review.key}>
+                  <div className="admin-review-card-heading">
+                    <div><strong>{review.reviewer || 'Customer'}</strong><span>{review.productName} · {review.postedOn || 'Recently'}</span></div>
+                    <b>{review.rating} ★</b>
+                  </div>
+                  <p>{review.text}</p>
+                  <button className="text-button" type="button" onClick={() => chooseProduct(review.productId)}>Manage product details</button>
+                </article>
+              )) : <p className="product-details-message">No customer reviews have been submitted.</p>}
+            </section>
+          )}
+        </section>
+      ) : (
+        <section className="admin-login-card">
+          <p>Use your administrator credentials to edit store product information.</p>
+          <form className="account-form" onSubmit={signIn}>
+            <label>Email<input type="email" autoComplete="username" value={credentials.email} onChange={(event) => setCredentials((current) => ({ ...current, email: event.target.value }))} required maxLength="254" /></label>
+            <label>Password<input type="password" autoComplete="current-password" value={credentials.password} onChange={(event) => setCredentials((current) => ({ ...current, password: event.target.value }))} required maxLength="128" /></label>
+            {error && <p className="account-error" role="alert">{error}</p>}
+            <button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Signing in…' : 'Admin sign in'} {!saving && <Icon>arrow_forward</Icon>}</button>
+          </form>
+          <p className="admin-login-help">Configure SQB_ADMIN_EMAIL and SQB_ADMIN_PASSWORD in the server environment before signing in.</p>
+        </section>
+      )}
+    </main>
   )
 }
 
@@ -796,10 +1407,19 @@ function App() {
               <div className="specifications">{currentProduct.specifications.map((spec) => <div key={spec.label}><span>{spec.label}</span><b>{spec.value}</b></div>)}</div>
             </section>
           </div>
+          <ProductDetails
+            key={currentProduct.id}
+            product={currentProduct}
+            accountToken={accountToken}
+            accountProfile={accountProfile}
+            onNavigate={navigate}
+          />
           <section className="section related-section"><div className="section-heading"><div><p className="eyebrow">From the atelier</p><h2>You may also love</h2></div></div><div className="product-grid featured-grid">{catalog.products.filter((product) => product.id !== currentProduct.id).slice(0, 3).map((product) => <ProductCard key={product.id} product={product} onOpen={openProduct} onAdd={addToCart} />)}</div></section>
           <Footer onNavigate={navigate} />
         </main>
       )}
+
+      {route.page === 'admin' && <AdminPage catalog={catalog} />}
 
       {route.page === 'bag' && (
         <main className="page-main">
