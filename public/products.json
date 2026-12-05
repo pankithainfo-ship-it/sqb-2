@@ -8,19 +8,46 @@
       "category": "Evening Wear",
       "material": "Garnet Mulberry Silk",
       "description": "Cut on the bias from 22-momme mulberry silk, featuring a hand-draped cowl neckline, French seams, and an invisible side zip for fluid movement.",
-      "images": ["/images/look-two.jpg", "/images/look-two.jpg"],
-      "colors": [
-        { "name": "Royal Garnet", "hex": "#4e0425" },
-        { "name": "Espresso Velvet", "hex": "#3e302e" },
-        { "name": "Antique Gold", "hex": "#b8860b" }
+      "images": [
+        "/images/look-two.jpg",
+        "/images/look-two.jpg"
       ],
-      "sizes": ["XS", "S", "M", "L", "XL"],
+      "colors": [
+        {
+          "name": "Royal Garnet",
+          "hex": "#4e0425"
+        },
+        {
+          "name": "Espresso Velvet",
+          "hex": "#3e302e"
+        },
+        {
+          "name": "Antique Gold",
+          "hex": "#b8860b"
+        }
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
       "badge": "Atelier favourite",
       "isNew": false,
       "specifications": [
-        { "label": "Composition", "value": "100% Mulberry Silk (22 Momme)" },
-        { "label": "Atelier turnaround", "value": "Ships in 24h · Custom fit 7–10 days" },
-        { "label": "Care", "value": "Specialist dry clean only" }
+        {
+          "label": "Composition",
+          "value": "100% Mulberry Silk (22 Momme)"
+        },
+        {
+          "label": "Atelier turnaround",
+          "value": "Ships in 24h · Custom fit 7–10 days"
+        },
+        {
+          "label": "Care",
+          "value": "Specialist dry clean only"
+        }
       ]
     },
     {
@@ -31,18 +58,42 @@
       "category": "Bridal Couture",
       "material": "Ivory Silk Mikado",
       "description": "A modern heirloom in luminous ivory mikado silk, with a sculpted bodice, softly structured waist, and a sweeping train finished by hand.",
-      "images": ["/images/hero.jpg", "/images/look-two.jpg"],
-      "colors": [
-        { "name": "Ivory", "hex": "#f0e9dd" },
-        { "name": "Soft Champagne", "hex": "#d9c8a9" }
+      "images": [
+        "/images/hero.jpg",
+        "/images/look-two.jpg"
       ],
-      "sizes": ["XS", "S", "M", "L", "XL"],
+      "colors": [
+        {
+          "name": "Ivory",
+          "hex": "#f0e9dd"
+        },
+        {
+          "name": "Soft Champagne",
+          "hex": "#d9c8a9"
+        }
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
       "badge": "Made to order",
       "isNew": true,
       "specifications": [
-        { "label": "Composition", "value": "Silk Mikado with silk lining" },
-        { "label": "Atelier turnaround", "value": "Made to order · 6–8 weeks" },
-        { "label": "Care", "value": "Specialist bridal cleaning" }
+        {
+          "label": "Composition",
+          "value": "Silk Mikado with silk lining"
+        },
+        {
+          "label": "Atelier turnaround",
+          "value": "Made to order · 6–8 weeks"
+        },
+        {
+          "label": "Care",
+          "value": "Specialist bridal cleaning"
+        }
       ]
     },
     {
@@ -53,18 +104,42 @@
       "category": "Tailored Suits",
       "material": "Espresso Cotton Velvet",
       "description": "A quietly confident, tailored silhouette in plush cotton velvet. Finished with a sharp peak lapel, satin lining, and considered interior details.",
-      "images": ["/images/look-four.jpg", "/images/look-three.jpg"],
-      "colors": [
-        { "name": "Espresso", "hex": "#34231f" },
-        { "name": "Midnight", "hex": "#252329" }
+      "images": [
+        "/images/look-four.jpg",
+        "/images/look-three.jpg"
       ],
-      "sizes": ["XS", "S", "M", "L", "XL"],
+      "colors": [
+        {
+          "name": "Espresso",
+          "hex": "#34231f"
+        },
+        {
+          "name": "Midnight",
+          "hex": "#252329"
+        }
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
       "badge": null,
       "isNew": false,
       "specifications": [
-        { "label": "Composition", "value": "Cotton velvet · Satin lining" },
-        { "label": "Atelier turnaround", "value": "Ships in 24h · Custom fit 7–10 days" },
-        { "label": "Care", "value": "Specialist dry clean only" }
+        {
+          "label": "Composition",
+          "value": "Cotton velvet · Satin lining"
+        },
+        {
+          "label": "Atelier turnaround",
+          "value": "Ships in 24h · Custom fit 7–10 days"
+        },
+        {
+          "label": "Care",
+          "value": "Specialist dry clean only"
+        }
       ]
     },
     {
@@ -75,18 +150,41 @@
       "category": "Evening Wear",
       "material": "Champagne Silk Charmeuse",
       "description": "A fluid, floor-skimming slip gown in luminous silk charmeuse, with delicate straps and a graceful draped neckline.",
-      "images": ["/images/look-two.jpg", "/images/hero.jpg"],
-      "colors": [
-        { "name": "Champagne", "hex": "#d6c3a3" },
-        { "name": "Black", "hex": "#242122" }
+      "images": [
+        "/images/look-two.jpg",
+        "/images/hero.jpg"
       ],
-      "sizes": ["XS", "S", "M", "L"],
+      "colors": [
+        {
+          "name": "Champagne",
+          "hex": "#d6c3a3"
+        },
+        {
+          "name": "Black",
+          "hex": "#242122"
+        }
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
       "badge": null,
       "isNew": true,
       "specifications": [
-        { "label": "Composition", "value": "100% Silk Charmeuse" },
-        { "label": "Atelier turnaround", "value": "Ships in 24h · Custom fit 7–10 days" },
-        { "label": "Care", "value": "Specialist dry clean only" }
+        {
+          "label": "Composition",
+          "value": "100% Silk Charmeuse"
+        },
+        {
+          "label": "Atelier turnaround",
+          "value": "Ships in 24h · Custom fit 7–10 days"
+        },
+        {
+          "label": "Care",
+          "value": "Specialist dry clean only"
+        }
       ]
     },
     {
@@ -97,18 +195,42 @@
       "category": "Silk Separates",
       "material": "Dusty Rose Silk Organza",
       "description": "Airy silk organza lends a romantic softness to this softly gathered blouse, finished with covered buttons and a gentle stand collar.",
-      "images": ["/images/look-three.jpg", "/images/look-two.jpg"],
-      "colors": [
-        { "name": "Dusty Rose", "hex": "#bc8289" },
-        { "name": "Ivory", "hex": "#e9e1d7" }
+      "images": [
+        "/images/look-three.jpg",
+        "/images/look-two.jpg"
       ],
-      "sizes": ["XS", "S", "M", "L", "XL"],
+      "colors": [
+        {
+          "name": "Dusty Rose",
+          "hex": "#bc8289"
+        },
+        {
+          "name": "Ivory",
+          "hex": "#e9e1d7"
+        }
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
       "badge": null,
       "isNew": false,
       "specifications": [
-        { "label": "Composition", "value": "100% Silk Organza" },
-        { "label": "Atelier turnaround", "value": "Ships in 24h · Custom fit 7–10 days" },
-        { "label": "Care", "value": "Specialist dry clean only" }
+        {
+          "label": "Composition",
+          "value": "100% Silk Organza"
+        },
+        {
+          "label": "Atelier turnaround",
+          "value": "Ships in 24h · Custom fit 7–10 days"
+        },
+        {
+          "label": "Care",
+          "value": "Specialist dry clean only"
+        }
       ]
     },
     {
@@ -119,18 +241,76 @@
       "category": "Evening Wear",
       "material": "Deep Garnet Silk Crepe",
       "description": "A graceful finishing layer in deep garnet silk crepe, with a fluid drape and an elegant movement from shoulder to hem.",
-      "images": ["/images/look-four.jpg", "/images/hero.jpg"],
-      "colors": [
-        { "name": "Deep Garnet", "hex": "#4e0425" },
-        { "name": "Midnight", "hex": "#252329" }
+      "images": [
+        "/images/look-four.jpg",
+        "/images/hero.jpg"
       ],
-      "sizes": ["One size"],
+      "colors": [
+        {
+          "name": "Deep Garnet",
+          "hex": "#4e0425"
+        },
+        {
+          "name": "Midnight",
+          "hex": "#252329"
+        }
+      ],
+      "sizes": [
+        "One size"
+      ],
       "badge": null,
       "isNew": true,
       "specifications": [
-        { "label": "Composition", "value": "Silk Crepe" },
-        { "label": "Atelier turnaround", "value": "Ships in 24h" },
-        { "label": "Care", "value": "Specialist dry clean only" }
+        {
+          "label": "Composition",
+          "value": "Silk Crepe"
+        },
+        {
+          "label": "Atelier turnaround",
+          "value": "Ships in 24h"
+        },
+        {
+          "label": "Care",
+          "value": "Specialist dry clean only"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "sku": "FGWD001",
+      "name": "fancy gathered women dress",
+      "price": 500,
+      "category": "Evening Wear",
+      "material": "cotton",
+      "description": "stylish and comfortable women's gathered dress, suitable for casual outings and parties",
+      "images": [
+        "https://images.meesho.com/images/products/423523176/u3h8o_512.avif?width=512"
+      ],
+      "colors": [
+        {
+          "name": "garnet",
+          "hex": "#4e0425"
+        }
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "badge": "bestseller",
+      "isNew": false,
+      "specifications": [
+        {
+          "label": "composition",
+          "value": "100% silk"
+        },
+        {
+          "label": "care",
+          "value": "specialist dry clean only"
+        }
       ]
     }
   ]
