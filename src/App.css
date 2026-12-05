@@ -11,6 +11,9 @@
 .desktop-nav button:first-child::after, .desktop-nav a::after { position: absolute; right: 0; bottom: 1px; left: 0; height: 1px; background: var(--berry); content: ''; transform: scaleX(0); transform-origin: left; transition: transform .2s ease; }
 .desktop-nav button:hover::after, .desktop-nav a:hover::after { transform: scaleX(1); }
 .header-actions { display: flex; align-items: center; gap: 10px; }
+.signed-in-status { min-height: 28px; display: flex; align-items: center; justify-content: flex-end; gap: 5px; padding: 5px 6.1%; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+.signed-in-status strong { color: var(--ink); font-weight: 700; }
+.signed-in-status span { margin-left: 4px; }
 .icon-button { width: 39px; height: 39px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 50%; background: #fffdfc; color: var(--ink); transition: background .16s ease, border-color .16s ease; }
 .icon-button:hover { border-color: var(--berry); background: var(--rose); }
 .bag-button { min-height: 39px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--berry); border-radius: 2px; background: var(--berry); color: white; font-size: 11px; letter-spacing: .035em; }
@@ -225,10 +228,13 @@
 .product-details-form legend { margin-bottom: 12px; color: var(--ink); font-family: var(--display); font-size: 20px; font-weight: 600; }
 .product-details-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .product-details-form label { display: flex; min-width: 0; flex-direction: column; gap: 6px; color: var(--ink); font-size: 10px; }
-.product-details-form input, .product-details-form textarea { width: 100%; min-width: 0; min-height: 39px; border: 1px solid var(--line); border-radius: 1px; padding: 8px 10px; background: #fff; color: var(--ink); font: inherit; font-size: 11px; }
-.product-details-form input { height: 39px; padding-top: 0; padding-bottom: 0; }
+.product-details-form input, .product-details-form textarea, .product-details-form select { width: 100%; min-width: 0; min-height: 39px; border: 1px solid var(--line); border-radius: 1px; padding: 8px 10px; background: #fff; color: var(--ink); font: inherit; font-size: 11px; }
+.product-details-form input:not([type="checkbox"]) { height: 39px; padding-top: 0; padding-bottom: 0; }
 .product-details-form textarea { resize: vertical; }
 .product-details-form .field-hint { color: var(--muted); font-size: 9px; font-weight: 400; }
+.admin-add-product { margin-top: 22px; }
+.admin-new-arrival { display: flex !important; flex-direction: row !important; align-items: center; gap: 9px !important; align-self: end; padding: 11px 0; }
+.admin-new-arrival input[type="checkbox"] { width: 16px; min-height: 16px; height: 16px; margin: 0; accent-color: var(--berry); }
 .product-review-form { padding: 13px; margin-bottom: 12px; border: 1px solid var(--line); }
 .product-review-form > .text-button { padding: 10px 0 0; }
 .product-details-form-actions { display: flex; align-items: center; gap: 15px; }
@@ -451,6 +457,20 @@
 .account-loading { display: flex; align-items: center; gap: 12px; min-height: 230px; color: var(--muted); font-size: 12px; }
 .account-loading p { margin: 0; }
 .account-auth { max-width: 500px; padding-top: 30px; }
+.account-modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 20px; background: rgba(40,30,33,.58); backdrop-filter: blur(3px); }
+.account-modal { width: min(50%); max-height: min(90vh, 760px); overflow-y: auto; padding: 28px; border: 1px solid var(--line); background: var(--rose-pale); box-shadow: 0 22px 80px rgba(40,30,33,.24); }
+.account-login-modal { width: 40vw; max-width: 100%; }
+.account-profile-modal { width: 70vw; max-width: 100%; }
+.account-modal-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.account-modal-heading .eyebrow { margin-bottom: 5px; }
+.account-modal-heading h2 { margin: 0; color: var(--ink); font-family: var(--display); font-size: 34px; font-weight: 500; }
+.account-modal-close { width: 35px; height: 35px; }
+.account-modal-form.account-auth { max-width: none; padding-top: 14px; }
+.account-modal .account-auth-intro { margin: 13px 0 17px; }
+.account-modal .account-local-note { margin-top: 2px; }
+.account-modal-profile.account-content { max-width: none; padding: 16px 0 0; }
+.account-modal-profile .account-email { margin-top: 0; }
+.account-content > .button { margin-top: 2px; }
 .account-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
 .account-tabs button { min-height: 43px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 11px; }
 .account-tabs button.active { border-bottom-color: var(--berry); color: var(--berry); font-weight: 700; }
@@ -532,6 +552,7 @@
   .header-actions { gap: 7px; }
   .icon-button { width: 35px; height: 35px; }
   .account-button { display: inline-flex; }
+  .signed-in-status { justify-content: flex-start; flex-wrap: wrap; padding: 6px 18px; font-size: 9px; }
   .bag-button { min-height: 35px; gap: 6px; padding: 0 10px; font-size: 10px; }
   .bag-button .material-symbols-outlined { font-size: 15px; }
   .search-bar { padding: 9px 18px; }
@@ -644,6 +665,11 @@
   .account-form input:not([type="checkbox"]), .account-form select { height: 39px; }
   .account-section-heading h2 { font-size: 26px; }
   .account-auth { max-width: none; }
+  .account-modal-backdrop { padding: 12px; }
+  .account-modal { padding: 20px; }
+  .account-login-modal { width: min(90vw, 480px); }
+  .account-profile-modal { width: min(94vw, 760px); }
+  .account-modal-heading h2 { font-size: 29px; }
 
   .checkout-top { min-height: 57px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 22px; }
   .checkout-steps { gap: 9px; }

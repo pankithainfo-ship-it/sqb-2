@@ -5,6 +5,7 @@ import shippingDetailsApi from './server/shippingDetailsApi.js'
 import accountApi from './server/accountApi.js'
 import productDetailsApi from './server/productDetailsApi.js'
 import adminApi from './server/adminApi.js'
+import productsApi from './server/productsApi.js'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -27,6 +28,7 @@ export default defineConfig(({ mode }) => {
       accountApi(),
       productDetailsApi(),
       adminApi({ email: env.SQB_ADMIN_EMAIL, password: env.SQB_ADMIN_PASSWORD }),
+      productsApi(),
     ],
   }
 })

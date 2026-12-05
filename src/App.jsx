@@ -1,8 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
 const money = (amount) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount)
 
 const readStoredCart = () => {
   try {
@@ -109,7 +114,7 @@ function Icon({ children, className = '' }) {
   return <span aria-hidden="true" className={`material-symbols-outlined ${className}`}>{children}</span>
 }
 
-function Header({ count, onNavigate, onBag, onAccount, search, setSearch, onSearch }) {
+function Header({ count, onNavigate, onBag, onAccount, accountProfile, accountButtonRef, search, setSearch, onSearch }) {
   return (
     <>
       <div className="announcement">Complimentary insured delivery on every atelier order</div>
@@ -131,7 +136,7 @@ function Header({ count, onNavigate, onBag, onAccount, search, setSearch, onSear
             <button className="icon-button search-toggle" type="button" onClick={onSearch} aria-label="Search">
               <Icon>search</Icon>
             </button>
-            <button className="icon-button account-button" type="button" onClick={onAccount} aria-label="Account information">
+            <button ref={accountButtonRef} className="icon-button account-button" type="button" onClick={onAccount} aria-label="Account information">
               <Icon>person</Icon>
             </button>
             <button className="bag-button" type="button" onClick={onBag}>
@@ -139,6 +144,12 @@ function Header({ count, onNavigate, onBag, onAccount, search, setSearch, onSear
             </button>
           </div>
         </div>
+        {accountProfile && (
+          <div className="signed-in-status" aria-live="polite">
+            Signed in as <strong>{accountProfile.firstName} {accountProfile.lastName}</strong>
+            <span>{accountProfile.email}</span>
+          </div>
+        )}
         {search && (
           <form className="search-bar" onSubmit={(event) => { event.preventDefault(); onNavigate('collections', { q: search }) }}>
             <Icon>search</Icon>
@@ -149,6 +160,66 @@ function Header({ count, onNavigate, onBag, onAccount, search, setSearch, onSear
         )}
       </header>
     </>
+  )
+}
+
+function AccountAccessForm({
+  accountMode,
+  setAccountMode,
+  credentials,
+  onCredentialsChange,
+  error,
+  saving,
+  onSubmit,
+  onClearError,
+  autoFocus = false,
+}) {
+  const changeMode = (mode) => {
+    setAccountMode(mode)
+    onClearError()
+  }
+
+  return (
+    <>
+      <div className="account-tabs" role="tablist" aria-label="Account options">
+        <button type="button" role="tab" aria-selected={accountMode === 'login'} className={accountMode === 'login' ? 'active' : ''} onClick={() => changeMode('login')}>Sign in</button>
+        <button type="button" role="tab" aria-selected={accountMode === 'register'} className={accountMode === 'register' ? 'active' : ''} onClick={() => changeMode('register')}>Create account</button>
+      </div>
+      <p className="account-auth-intro">{accountMode === 'register' ? 'Create your account to save your profile and delivery details.' : 'Sign in to view and update your customer profile.'}</p>
+      <form className="account-form" onSubmit={onSubmit}>
+        {accountMode === 'register' && <div className="account-form-grid">
+          <label>First name<input name="firstName" value={credentials.firstName} onChange={onCredentialsChange} required maxLength="80" autoComplete="given-name" /></label>
+          <label>Last name<input name="lastName" value={credentials.lastName} onChange={onCredentialsChange} required maxLength="80" autoComplete="family-name" /></label>
+        </div>}
+        <label>Email address<input name="email" type="email" value={credentials.email} onChange={onCredentialsChange} required maxLength="254" autoComplete="email" autoFocus={autoFocus && accountMode === 'login'} /></label>
+        <label>Password<input name="password" type="password" value={credentials.password} onChange={onCredentialsChange} required minLength="8" maxLength="128" autoComplete={accountMode === 'register' ? 'new-password' : 'current-password'} />{accountMode === 'register' && <span className="field-hint">Use at least 8 characters.</span>}</label>
+        {error && <p className="account-error" role="alert" aria-live="assertive">{error}</p>}
+        <button className="button button-primary" type="submit" disabled={saving}>{saving ? accountMode === 'register' ? 'Creating account…' : 'Signing in…' : accountMode === 'register' ? 'Create account' : 'Sign in'} {!saving && <Icon>arrow_forward</Icon>}</button>
+        <p className="account-local-note"><Icon>lock</Icon> Passwords are stored as secure hashes in a separate local JSON file. This demo is intended for local use only.</p>
+      </form>
+    </>
+  )
+}
+
+function AccountLoginModal(props) {
+  const { onClose, accountMode, ...formProps } = props
+  return (
+    <div className="account-modal-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose()
+    }}>
+      <section className="account-modal account-login-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+        <div className="account-modal-heading">
+          <div>
+            <p className="eyebrow">Your atelier account</p>
+            <h2 id="account-modal-title">{accountMode === 'register' ? 'Create your account' : 'Welcome back'}</h2>
+          </div>
+          <button className="icon-button account-modal-close" type="button" onClick={onClose} aria-label="Close sign-in window"><Icon>close</Icon></button>
+        </div>
+        <div className="account-auth account-modal-form">
+          <AccountAccessForm {...formProps} accountMode={accountMode} />
+        </div>
+      </section>
+    </div>
   )
 }
 
@@ -655,7 +726,26 @@ function ProductDetails({
   )
 }
 
-function AdminPage({ catalog }) {
+const emptyCatalogProductForm = {
+  id: '',
+  sku: '',
+  name: '',
+  price: '',
+  category: '',
+  material: '',
+  description: '',
+  imagesText: '',
+  colorsText: '',
+  sizesText: '',
+  badge: '',
+  isNew: false,
+  specificationsText: '',
+}
+
+const slugifyProductName = (name) =>
+  name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 100)
+
+function AdminPage({ catalog, onProductAdded }) {
   const [token, setToken] = useState(() => sessionStorage.getItem('sqb-admin-token') || '')
   const [credentials, setCredentials] = useState({ email: '', password: '' })
   const [productId, setProductId] = useState(catalog.products[0]?.id || '')
@@ -667,6 +757,9 @@ function AdminPage({ catalog }) {
   const [authenticated, setAuthenticated] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [productForm, setProductForm] = useState(emptyCatalogProductForm)
+  const [productFormError, setProductFormError] = useState('')
+  const [productFormNotice, setProductFormNotice] = useState('')
   const selectedProduct = catalog.products.find((product) => product.id === productId)
 
   useEffect(() => {
@@ -780,6 +873,56 @@ function AdminPage({ catalog }) {
     setActiveTab('products')
   }
 
+  const submitNewProduct = async (event) => {
+    event.preventDefault()
+    setProductFormError('')
+    setProductFormNotice('')
+    setSaving(true)
+
+    const parseRows = (value, label) => value.split(/\r?\n/).map((row) => row.trim()).filter(Boolean).map((row) => {
+      const [first, ...rest] = row.split('|')
+      if (!first?.trim() || !rest.join('|').trim()) {
+        throw new Error(`Enter each ${label} as “name | value”, one per line.`)
+      }
+      return [first.trim(), rest.join('|').trim()]
+    })
+
+    try {
+      const product = {
+        id: productForm.id,
+        sku: productForm.sku,
+        name: productForm.name,
+        price: productForm.price,
+        category: productForm.category,
+        material: productForm.material,
+        description: productForm.description,
+        images: productForm.imagesText.split(/\r?\n/).map((image) => image.trim()).filter(Boolean),
+        colors: parseRows(productForm.colorsText, 'color').map(([name, hex]) => ({ name, hex })),
+        sizes: productForm.sizesText.split(',').map((size) => size.trim()).filter(Boolean),
+        badge: productForm.badge,
+        isNew: productForm.isNew,
+        specifications: parseRows(productForm.specificationsText, 'specification').map(([label, value]) => ({ label, value })),
+      }
+      const response = await fetch('/api/products', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(product),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'The server rejected this product.')
+      onProductAdded(result.product)
+      setProductForm(emptyCatalogProductForm)
+      setProductFormNotice(`${result.product.name} was saved to public/products.json.`)
+    } catch (submitError) {
+      setProductFormError(submitError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <main className="page-main admin-page">
       <div className="breadcrumbs"><span>Admin</span></div>
@@ -795,7 +938,7 @@ function AdminPage({ catalog }) {
             <button className="text-button" type="button" onClick={signOut}>Sign out</button>
           </div>
           <nav className="admin-tabs" aria-label="Admin dashboard sections">
-            {[['overview', 'Overview'], ['products', 'Products'], ['reviews', 'Reviews']].map(([tab, label]) => (
+            {[['overview', 'Overview'], ['products', 'Products'], ['add-product', 'Add product'], ['reviews', 'Reviews']].map(([tab, label]) => (
               <button key={tab} type="button" className={activeTab === tab ? 'active' : ''} aria-current={activeTab === tab ? 'page' : undefined} onClick={() => setActiveTab(tab)}>{label}</button>
             ))}
           </nav>
@@ -848,6 +991,53 @@ function AdminPage({ catalog }) {
                 />
               )}
             </>
+          )}
+          {activeTab === 'add-product' && (
+            <section className="admin-add-product">
+              <div className="admin-panel-heading"><div><p className="eyebrow">Catalog management</p><h3>Add a product</h3></div></div>
+              <p className="product-details-message">Only signed-in administrators can add products. Saved products are added to the storefront catalog.</p>
+              <form className="product-details-form" onSubmit={submitNewProduct}>
+                <fieldset>
+                  <legend>Product information</legend>
+                  <div className="product-details-form-grid">
+                    <label>Product name<input value={productForm.name} onChange={(event) => {
+                      const name = event.target.value
+                      setProductForm((current) => ({
+                        ...current,
+                        name,
+                        id: current.id === slugifyProductName(current.name) ? slugifyProductName(name) : current.id,
+                      }))
+                    }} required maxLength="160" /></label>
+                    <label>Product ID<input value={productForm.id} onChange={(event) => setProductForm((current) => ({ ...current, id: event.target.value }))} required maxLength="100" pattern="[a-z0-9][a-z0-9-]*" /></label>
+                    <label>SKU<input value={productForm.sku} onChange={(event) => setProductForm((current) => ({ ...current, sku: event.target.value }))} required maxLength="60" /></label>
+                    <label>Price (INR)<input type="number" min="0.01" max="100000" step="0.01" value={productForm.price} onChange={(event) => setProductForm((current) => ({ ...current, price: event.target.value }))} required /></label>
+                    <label>Category<select value={productForm.category} onChange={(event) => setProductForm((current) => ({ ...current, category: event.target.value }))} required>
+                      <option value="">Select a category</option>
+                      {catalog.collections.map((collection) => <option key={collection.id} value={collection.name}>{collection.name}</option>)}
+                    </select></label>
+                    <label>Material<input value={productForm.material} onChange={(event) => setProductForm((current) => ({ ...current, material: event.target.value }))} required maxLength="160" /></label>
+                    <label className="wide-field">Description<textarea rows="4" value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} required maxLength="2000" /></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Images, colors, and sizes</legend>
+                  <div className="product-details-form-grid">
+                    <label>Image paths or HTTP(S) URLs <span className="field-hint">One path or URL per line</span><textarea rows="3" value={productForm.imagesText} onChange={(event) => setProductForm((current) => ({ ...current, imagesText: event.target.value }))} placeholder="/images/product.jpg" required /></label>
+                    <label>Colors <span className="field-hint">One color per line: Name | #hex</span><textarea rows="3" value={productForm.colorsText} onChange={(event) => setProductForm((current) => ({ ...current, colorsText: event.target.value }))} placeholder={'Garnet | #4e0425'} required /></label>
+                    <label>Sizes <span className="field-hint">Comma-separated</span><input value={productForm.sizesText} onChange={(event) => setProductForm((current) => ({ ...current, sizesText: event.target.value }))} placeholder="XS, S, M, L, XL" required /></label>
+                    <label>Product badge <span className="field-hint">Optional</span><input value={productForm.badge} onChange={(event) => setProductForm((current) => ({ ...current, badge: event.target.value }))} maxLength="60" /></label>
+                    <label className="admin-new-arrival"><input type="checkbox" checked={productForm.isNew} onChange={(event) => setProductForm((current) => ({ ...current, isNew: event.target.checked }))} /> Mark as a new arrival</label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Specifications</legend>
+                  <label className="wide-field">Product specifications <span className="field-hint">One per line: Label | value</span><textarea rows="4" value={productForm.specificationsText} onChange={(event) => setProductForm((current) => ({ ...current, specificationsText: event.target.value }))} placeholder={'Composition | 100% silk\nCare | Specialist dry clean only'} /></label>
+                </fieldset>
+                {productFormError && <p className="product-details-error" role="alert">{productFormError}</p>}
+                {productFormNotice && <p className="product-details-success" role="status">{productFormNotice}</p>}
+                <div className="product-details-form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving product…' : 'Save product'} {!saving && <Icon>save</Icon>}</button></div>
+              </form>
+            </section>
           )}
           {activeTab === 'reviews' && (
             <section className="admin-reviews-panel">
@@ -907,6 +1097,10 @@ function App() {
   const [selectedShippingAddressId, setSelectedShippingAddressId] = useState('')
   const [accountCredentials, setAccountCredentials] = useState({ firstName: '', lastName: '', email: '', password: '' })
   const [accountMode, setAccountMode] = useState('login')
+  const [loginPopupOpen, setLoginPopupOpen] = useState(false)
+  const accountButtonRef = useRef(null)
+  const [personalDetailsOpen, setPersonalDetailsOpen] = useState(false)
+  const personalDetailsButtonRef = useRef(null)
   const [accountLoading, setAccountLoading] = useState(() => Boolean(sessionStorage.getItem('sqb-account-token')))
   const [accountSaving, setAccountSaving] = useState(false)
   const [accountError, setAccountError] = useState('')
@@ -968,6 +1162,27 @@ function App() {
 
     return () => { active = false }
   }, [accountToken])
+
+  useEffect(() => {
+    if (!loginPopupOpen && !personalDetailsOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setLoginPopupOpen(false)
+        setPersonalDetailsOpen(false)
+        setAccountError('')
+        setAccountCredentials((details) => ({ ...details, password: '' }))
+        if (personalDetailsOpen) personalDetailsButtonRef.current?.focus()
+        else accountButtonRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [loginPopupOpen, personalDetailsOpen])
 
   useEffect(() => {
     const handlePopState = () => setRoute(initialRoute())
@@ -1072,6 +1287,16 @@ function App() {
     setAccountError('')
     setAccountCredentials((details) => ({ ...details, [event.target.name]: event.target.value }))
   }
+  const closeAccountPopup = () => {
+    setLoginPopupOpen(false)
+    setAccountError('')
+    setAccountCredentials((details) => ({ ...details, password: '' }))
+    accountButtonRef.current?.focus()
+  }
+  const closePersonalDetails = () => {
+    setPersonalDetailsOpen(false)
+    personalDetailsButtonRef.current?.focus()
+  }
   const updateAccountForm = (event) => {
     const { name, value, type, checked } = event.target
     setAccountNotice('')
@@ -1143,7 +1368,7 @@ function App() {
     }
   }
 
-  const submitAccountCredentials = async (event) => {
+  const submitAccountCredentials = async (event, closePopup = false) => {
     event.preventDefault()
     setAccountError('')
     setAccountNotice('')
@@ -1165,6 +1390,11 @@ function App() {
       setAccountNotice(accountMode === 'register'
         ? 'Account created successfully. Add your Home or Office address below, then save your profile.'
         : 'Signed in successfully. Your saved profile and addresses are ready.')
+      if (closePopup) {
+        setLoginPopupOpen(false)
+        setAccountMode('login')
+        if (accountMode === 'register') navigate('account')
+      }
     } catch (error) {
       setAccountError(`${accountMode === 'register' ? 'Could not create account' : 'Could not sign in'}: ${error.message}`)
     } finally {
@@ -1338,11 +1568,36 @@ function App() {
         count={cartCount}
         onNavigate={navigate}
         onBag={() => navigate('bag')}
-        onAccount={() => navigate('account')}
+        onAccount={() => {
+          if (accountProfile || accountLoading) {
+            navigate('account')
+          } else {
+            setAccountMode('login')
+            setAccountError('')
+            setLoginPopupOpen(true)
+          }
+        }}
+        accountProfile={accountProfile}
+        accountButtonRef={accountButtonRef}
         search={searchOpen}
         setSearch={setSearch}
         onSearch={() => { setSearchOpen((open) => !open); if (searchOpen) setSearch('') }}
       />
+
+      {loginPopupOpen && !accountProfile && (
+        <AccountLoginModal
+          onClose={closeAccountPopup}
+          accountMode={accountMode}
+          setAccountMode={setAccountMode}
+          credentials={accountCredentials}
+          onCredentialsChange={updateAccountCredentials}
+          onClearError={() => setAccountError('')}
+          error={accountError}
+          saving={accountSaving}
+          onSubmit={(event) => submitAccountCredentials(event, true)}
+          autoFocus
+        />
+      )}
 
       {route.page === 'home' && (
         <main>
@@ -1419,7 +1674,7 @@ function App() {
         </main>
       )}
 
-      {route.page === 'admin' && <AdminPage catalog={catalog} />}
+      {route.page === 'admin' && <AdminPage catalog={catalog} onProductAdded={(product) => setCatalog((current) => ({ ...current, products: [...current.products, product] }))} />}
 
       {route.page === 'bag' && (
         <main className="page-main">
@@ -1444,75 +1699,85 @@ function App() {
           {accountLoading ? <div className="account-loading"><span className="loader" /><p>Opening your account…</p></div> : accountProfile ? (
             <>
             <section className="account-content">
-              <div className="account-section-heading"><div><p className="eyebrow">Customer profile</p><h2>Personal details</h2></div><button className="text-button" type="button" onClick={signOut}>Sign out</button></div>
+              <div className="account-section-heading"><div><p className="eyebrow">Customer profile</p><h2>Account details</h2></div><button className="text-button" type="button" onClick={signOut}>Sign out</button></div>
               <p className="account-email"><Icon>mail</Icon>{accountProfile.email}</p>
-              <form className="account-form" onSubmit={saveAccountProfile}>
-                <fieldset><legend>Contact details</legend><div className="account-form-grid">
-                  <label>First name<input name="firstName" value={accountForm.firstName} onChange={updateAccountForm} required maxLength="80" autoComplete="given-name" /></label>
-                  <label>Last name<input name="lastName" value={accountForm.lastName} onChange={updateAccountForm} required maxLength="80" autoComplete="family-name" /></label>
-                  <label>Phone number<input name="phone" type="tel" value={accountForm.phone} onChange={updateAccountForm} maxLength="40" autoComplete="tel" /></label>
-                  <label>Date of birth<input name="dateOfBirth" type="date" value={accountForm.dateOfBirth} onChange={updateAccountForm} /></label>
-                  <label className="wide-field">Style preferences<select name="gender" value={accountForm.gender} onChange={updateAccountForm}><option value="">Prefer not to specify</option><option value="female">Womenswear</option><option value="male">Menswear</option><option value="nonbinary">Non-binary</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select></label>
-                </div></fieldset>
-                <fieldset className="saved-addresses-fieldset">
-                  <legend>Saved addresses</legend>
-                  <p className="address-help">Add up to 10 addresses and choose which one should be used by default.</p>
-                  {accountForm.addresses.map((address, index) => (
-                    <section className="saved-address-card" key={address.id}>
-                      <div className="saved-address-heading">
-                        <label className="default-address-choice">
-                          <input type="radio" name="defaultAddress" checked={accountForm.defaultAddressId === address.id} onChange={() => setDefaultAddress(address.id)} />
-                          <span>{address.label[0].toUpperCase() + address.label.slice(1)}{accountForm.defaultAddressId === address.id && <small>Default</small>}</span>
-                        </label>
-                        <button className="remove-address-button" type="button" onClick={() => removeSavedAddress(address.id)}>Remove</button>
-                      </div>
-                      <div className="account-form-grid">
-                        <label>Address label<select value={address.label} onChange={(event) => updateSavedAddress(address.id, 'label', event.target.value)}><option value="home">Home</option><option value="office">Office</option><option value="other">Other</option></select></label>
-                        <label className="wide-field">Address line 1<input value={address.addressLine1} onChange={(event) => updateSavedAddress(address.id, 'addressLine1', event.target.value)} required maxLength="200" autoComplete={index === 0 ? 'address-line1' : 'off'} /></label>
-                        <label className="wide-field">Address line 2 <span className="field-hint">Apartment, suite, unit (optional)</span><input value={address.addressLine2} onChange={(event) => updateSavedAddress(address.id, 'addressLine2', event.target.value)} maxLength="200" autoComplete={index === 0 ? 'address-line2' : 'off'} /></label>
-                        <label>City<input value={address.city} onChange={(event) => updateSavedAddress(address.id, 'city', event.target.value)} required maxLength="100" autoComplete={index === 0 ? 'address-level2' : 'off'} /></label>
-                        <label>State / region<input value={address.region} onChange={(event) => updateSavedAddress(address.id, 'region', event.target.value)} required maxLength="100" autoComplete={index === 0 ? 'address-level1' : 'off'} /></label>
-                        <label>Postal code<input value={address.postalCode} onChange={(event) => updateSavedAddress(address.id, 'postalCode', event.target.value)} required maxLength="30" autoComplete={index === 0 ? 'postal-code' : 'off'} /></label>
-                        <label>Country<input value={address.country} onChange={(event) => updateSavedAddress(address.id, 'country', event.target.value)} required maxLength="100" autoComplete={index === 0 ? 'country-name' : 'off'} /></label>
-                      </div>
-                    </section>
-                  ))}
-                  <button className="button button-outline add-address-button" type="button" onClick={addSavedAddress} disabled={accountForm.addresses.length >= 10}><Icon>add</Icon> Add an address</button>
-                </fieldset>
-                <label className="account-checkbox"><input type="checkbox" name="marketingEmails" checked={accountForm.marketingEmails} onChange={updateAccountForm} /> Send me occasional Style Queen atelier updates</label>
-                {accountError && <p className="account-error" role="alert" aria-live="assertive">{accountError}</p>}
-                {accountNotice && <p className="account-success" role="status" aria-live="polite">{accountNotice}</p>}
-                <button className="button button-primary" type="submit" disabled={accountSaving}>{accountSaving ? 'Saving profile and addresses…' : 'Save profile'} {!accountSaving && <Icon>arrow_forward</Icon>}</button>
-              </form>
+              <button className="button button-outline" type="button" ref={personalDetailsButtonRef} onClick={() => setPersonalDetailsOpen(true)}><Icon>edit</Icon> Personal details</button>
             </section>
-          <section className="account-order-history">
-            <div className="account-section-heading"><div><p className="eyebrow">Your purchases</p><h2>Order history</h2></div><span className="order-count">{orderHistory.length} {orderHistory.length === 1 ? 'order' : 'orders'}</span></div>
-            {orderHistory.length ? (
-              <>
-                <div className="order-history-list">{orderHistory.slice(0, 3).map((entry) => <OrderCard key={entry.id} order={entry} catalog={catalog} onTrack={(id) => navigate('orders', { order: id })} />)}</div>
-                <button className="text-button view-orders-button" type="button" onClick={() => navigate('orders')}>View all orders <Icon>arrow_forward</Icon></button>
-              </>
-            ) : <p className="order-history-empty">Your placed orders will appear here. Sign in before checkout to save orders to your account.</p>}
-          </section>
+            {personalDetailsOpen && (
+              <div className="account-modal-backdrop" onMouseDown={(event) => {
+                if (event.target === event.currentTarget) closePersonalDetails()
+              }}>
+                <section className="account-modal account-profile-modal" role="dialog" aria-modal="true" aria-labelledby="personal-details-title">
+                  <div className="account-modal-heading">
+                    <div><p className="eyebrow">Customer profile</p><h2 id="personal-details-title">Personal details</h2></div>
+                    <button className="icon-button account-modal-close" type="button" onClick={closePersonalDetails} aria-label="Close personal details"><Icon>close</Icon></button>
+                  </div>
+                  <section className="account-content account-modal-profile">
+                    <p className="account-email"><Icon>mail</Icon>{accountProfile.email}</p>
+                    <form className="account-form" onSubmit={saveAccountProfile}>
+                      <fieldset><legend>Contact details</legend><div className="account-form-grid">
+                        <label>First name<input name="firstName" value={accountForm.firstName} onChange={updateAccountForm} required maxLength="80" autoComplete="given-name" autoFocus /></label>
+                        <label>Last name<input name="lastName" value={accountForm.lastName} onChange={updateAccountForm} required maxLength="80" autoComplete="family-name" /></label>
+                        <label>Phone number<input name="phone" type="tel" value={accountForm.phone} onChange={updateAccountForm} maxLength="40" autoComplete="tel" /></label>
+                        <label>Date of birth<input name="dateOfBirth" type="date" value={accountForm.dateOfBirth} onChange={updateAccountForm} /></label>
+                        <label className="wide-field">Style preferences<select name="gender" value={accountForm.gender} onChange={updateAccountForm}><option value="">Prefer not to specify</option><option value="female">Womenswear</option><option value="male">Menswear</option><option value="nonbinary">Non-binary</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select></label>
+                      </div></fieldset>
+                      <fieldset className="saved-addresses-fieldset">
+                        <legend>Saved addresses</legend>
+                        <p className="address-help">Add up to 10 addresses and choose which one should be used by default.</p>
+                        {accountForm.addresses.map((address, index) => (
+                          <section className="saved-address-card" key={address.id}>
+                            <div className="saved-address-heading">
+                              <label className="default-address-choice">
+                                <input type="radio" name="defaultAddress" checked={accountForm.defaultAddressId === address.id} onChange={() => setDefaultAddress(address.id)} />
+                                <span>{address.label[0].toUpperCase() + address.label.slice(1)}{accountForm.defaultAddressId === address.id && <small>Default</small>}</span>
+                              </label>
+                              <button className="remove-address-button" type="button" onClick={() => removeSavedAddress(address.id)}>Remove</button>
+                            </div>
+                            <div className="account-form-grid">
+                              <label>Address label<select value={address.label} onChange={(event) => updateSavedAddress(address.id, 'label', event.target.value)}><option value="home">Home</option><option value="office">Office</option><option value="other">Other</option></select></label>
+                              <label className="wide-field">Address line 1<input value={address.addressLine1} onChange={(event) => updateSavedAddress(address.id, 'addressLine1', event.target.value)} required maxLength="200" autoComplete={index === 0 ? 'address-line1' : 'off'} /></label>
+                              <label className="wide-field">Address line 2 <span className="field-hint">Apartment, suite, unit (optional)</span><input value={address.addressLine2} onChange={(event) => updateSavedAddress(address.id, 'addressLine2', event.target.value)} maxLength="200" autoComplete={index === 0 ? 'address-line2' : 'off'} /></label>
+                              <label>City<input value={address.city} onChange={(event) => updateSavedAddress(address.id, 'city', event.target.value)} required maxLength="100" autoComplete={index === 0 ? 'address-level2' : 'off'} /></label>
+                              <label>State / region<input value={address.region} onChange={(event) => updateSavedAddress(address.id, 'region', event.target.value)} required maxLength="100" autoComplete={index === 0 ? 'address-level1' : 'off'} /></label>
+                              <label>Postal code<input value={address.postalCode} onChange={(event) => updateSavedAddress(address.id, 'postalCode', event.target.value)} required maxLength="30" autoComplete={index === 0 ? 'postal-code' : 'off'} /></label>
+                              <label>Country<input value={address.country} onChange={(event) => updateSavedAddress(address.id, 'country', event.target.value)} required maxLength="100" autoComplete={index === 0 ? 'country-name' : 'off'} /></label>
+                            </div>
+                          </section>
+                        ))}
+                        <button className="button button-outline add-address-button" type="button" onClick={addSavedAddress} disabled={accountForm.addresses.length >= 10}><Icon>add</Icon> Add an address</button>
+                      </fieldset>
+                      <label className="account-checkbox"><input type="checkbox" name="marketingEmails" checked={accountForm.marketingEmails} onChange={updateAccountForm} /> Send me occasional Style Queen atelier updates</label>
+                      {accountError && <p className="account-error" role="alert" aria-live="assertive">{accountError}</p>}
+                      {accountNotice && <p className="account-success" role="status" aria-live="polite">{accountNotice}</p>}
+                      <button className="button button-primary" type="submit" disabled={accountSaving}>{accountSaving ? 'Saving profile and addresses…' : 'Save profile'} {!accountSaving && <Icon>arrow_forward</Icon>}</button>
+                    </form>
+                  </section>
+                </section>
+              </div>
+            )}
+            <section className="account-order-history">
+              <div className="account-section-heading"><div><p className="eyebrow">Your purchases</p><h2>Order history</h2></div><span className="order-count">{orderHistory.length} {orderHistory.length === 1 ? 'order' : 'orders'}</span></div>
+              {orderHistory.length ? (
+                <>
+                  <div className="order-history-list">{orderHistory.slice(0, 3).map((entry) => <OrderCard key={entry.id} order={entry} catalog={catalog} onTrack={(id) => navigate('orders', { order: id })} />)}</div>
+                  <button className="text-button view-orders-button" type="button" onClick={() => navigate('orders')}>View all orders <Icon>arrow_forward</Icon></button>
+                </>
+              ) : <p className="order-history-empty">Your placed orders will appear here. Sign in before checkout to save orders to your account.</p>}
+            </section>
            </>
           ) : (
             <section className="account-content account-auth">
-              <div className="account-tabs" role="tablist" aria-label="Account options">
-                <button type="button" role="tab" aria-selected={accountMode === 'login'} className={accountMode === 'login' ? 'active' : ''} onClick={() => { setAccountMode('login'); setAccountError('') }}>Sign in</button>
-                <button type="button" role="tab" aria-selected={accountMode === 'register'} className={accountMode === 'register' ? 'active' : ''} onClick={() => { setAccountMode('register'); setAccountError('') }}>Create account</button>
-              </div>
-              <p className="account-auth-intro">{accountMode === 'register' ? 'Create your account to save your profile and delivery details.' : 'Sign in to view and update your customer profile.'}</p>
-              <form className="account-form" onSubmit={submitAccountCredentials}>
-                {accountMode === 'register' && <div className="account-form-grid">
-                  <label>First name<input name="firstName" value={accountCredentials.firstName} onChange={updateAccountCredentials} required maxLength="80" autoComplete="given-name" /></label>
-                  <label>Last name<input name="lastName" value={accountCredentials.lastName} onChange={updateAccountCredentials} required maxLength="80" autoComplete="family-name" /></label>
-                </div>}
-                <label>Email address<input name="email" type="email" value={accountCredentials.email} onChange={updateAccountCredentials} required maxLength="254" autoComplete="email" /></label>
-                <label>Password<input name="password" type="password" value={accountCredentials.password} onChange={updateAccountCredentials} required minLength="8" maxLength="128" autoComplete={accountMode === 'register' ? 'new-password' : 'current-password'} />{accountMode === 'register' && <span className="field-hint">Use at least 8 characters.</span>}</label>
-                {accountError && <p className="account-error" role="alert" aria-live="assertive">{accountError}</p>}
-                <button className="button button-primary" type="submit" disabled={accountSaving}>{accountSaving ? accountMode === 'register' ? 'Creating account…' : 'Signing in…' : accountMode === 'register' ? 'Create account' : 'Sign in'} {!accountSaving && <Icon>arrow_forward</Icon>}</button>
-                <p className="account-local-note"><Icon>lock</Icon> Passwords are stored as secure hashes in a separate local JSON file. This demo is intended for local use only.</p>
-              </form>
+             <AccountAccessForm
+               accountMode={accountMode}
+               setAccountMode={setAccountMode}
+               credentials={accountCredentials}
+               onCredentialsChange={updateAccountCredentials}
+               onClearError={() => setAccountError('')}
+               error={accountError}
+               saving={accountSaving}
+               onSubmit={submitAccountCredentials}
+             />
             </section>
           )}
           <Footer onNavigate={navigate} />
