@@ -135,5 +135,33 @@
     "postal": "500077",
     "country": "India",
     "deliveryMethod": "courier"
+  },
+  {
+    "id": "a224b38b-5f40-4e83-b515-08b1da7fd266",
+    "savedAt": "2026-12-07T07:54:48.558Z",
+    "email": "pankithainfo@gmail.com",
+    "phone": "+918977118018",
+    "firstName": "ankitha",
+    "lastName": "ankitha",
+    "street": "dilsuknagar",
+    "city": "hyderabad",
+    "state": "telangana",
+    "postal": "500077",
+    "country": "India",
+    "deliveryMethod": "courier"
+  },
+  {
+    "id": "0295ca58-4a5f-4690-b6af-7b2648d373d5",
+    "savedAt": "2026-12-07T08:20:18.400Z",
+    "email": "pankithainfo@gmail.com",
+    "phone": "+918977118018",
+    "firstName": "pendhu",
+    "lastName": "ankitha",
+    "street": "laxmiguda",
+    "city": "hyderabad",
+    "state": "telangana",
+    "postal": "500077",
+    "country": "India",
+    "deliveryMethod": "courier"
   }
 ]

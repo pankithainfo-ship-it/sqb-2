@@ -17,6 +17,15 @@ const readStoredCart = () => {
   }
 }
 
+const readStoredGuestOrders = () => {
+  try {
+    const orders = JSON.parse(localStorage.getItem('sqb-guest-orders') || '[]')
+    return Array.isArray(orders) ? orders : []
+  } catch {
+    return []
+  }
+}
+
 const initialRoute = () => {
   const params = new URLSearchParams(window.location.search)
   return {
@@ -40,6 +49,23 @@ const formatOrderDate = (date) => new Intl.DateTimeFormat('en-US', {
 
 const orderStatusLabel = (status) =>
   trackingStages.find((stage) => stage.status === status)?.label || 'Order received'
+
+const matchesOrderContact = (order, query) => {
+  const search = query.trim()
+  if (!search) return false
+
+  if (search.includes('@')) {
+    const email = (order.email || order.shippingAddress?.email || '').trim().toLowerCase()
+    return email === search.toLowerCase()
+  }
+
+  const searchDigits = search.replace(/\D/g, '')
+  const phoneDigits = String(order.phone || order.shippingAddress?.phone || '').replace(/\D/g, '')
+  return searchDigits.length >= 5 && (
+    phoneDigits === searchDigits
+    || (searchDigits.length >= 10 && phoneDigits.length >= 10 && phoneDigits.slice(-10) === searchDigits.slice(-10))
+  )
+}
 
 const emptyProfileForm = {
   firstName: '',
@@ -114,7 +140,7 @@ function Icon({ children, className = '' }) {
   return <span aria-hidden="true" className={`material-symbols-outlined ${className}`}>{children}</span>
 }
 
-function Header({ count, onNavigate, onBag, onAccount, accountProfile, accountButtonRef, search, setSearch, onSearch }) {
+function Header({ count, onNavigate, onBag, onAccount, onSignOut, accountProfile, accountButtonRef, search, setSearch, onSearch }) {
   return (
     <>
       <div className="announcement">Complimentary insured delivery on every atelier order</div>
@@ -130,7 +156,9 @@ function Header({ count, onNavigate, onBag, onAccount, accountProfile, accountBu
             <button type="button" onClick={() => onNavigate('admin')}>Admin</button>
             <a href="#atelier">Our atelier</a>
             <a href="#contact">Contact</a>
-            <button type="button" onClick={() => onNavigate('orders')}>Order history</button>
+            {accountProfile
+              ? <button type="button" onClick={() => onNavigate('orders')}>Order history</button>
+              : <button type="button" onClick={() => onNavigate('orders')}>Track order</button>}
           </nav>
           <div className="header-actions">
             <button className="icon-button search-toggle" type="button" onClick={onSearch} aria-label="Search">
@@ -148,6 +176,7 @@ function Header({ count, onNavigate, onBag, onAccount, accountProfile, accountBu
           <div className="signed-in-status" aria-live="polite">
             Signed in as <strong>{accountProfile.firstName} {accountProfile.lastName}</strong>
             <span>{accountProfile.email}</span>
+            <button className="text-button signed-in-signout" type="button" onClick={onSignOut}>Sign out</button>
           </div>
         )}
         {search && (
@@ -1112,6 +1141,17 @@ function App() {
   const [order, setOrder] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem('sqb-order') || 'null') } catch { return null }
   })
+  const [guestOrders, setGuestOrders] = useState(() => readStoredGuestOrders().map((entry) => (
+    entry.id === order?.id
+      ? {
+          ...entry,
+          email: entry.email || order.email || order.shippingAddress?.email,
+          phone: entry.phone || order.shippingAddress?.phone,
+        }
+      : entry
+  )))
+  const [orderLookup, setOrderLookup] = useState('')
+  const [submittedOrderLookup, setSubmittedOrderLookup] = useState('')
 
   useEffect(() => {
     Promise.all([fetch('/catalog.json'), fetch('/products.json')])
@@ -1135,6 +1175,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem('sqb-wishlist', JSON.stringify(wishlist))
   }, [wishlist])
+
+  useEffect(() => {
+    localStorage.setItem('sqb-guest-orders', JSON.stringify(guestOrders))
+  }, [guestOrders])
 
   useEffect(() => {
     if (!accountToken) return undefined
@@ -1202,7 +1246,11 @@ function App() {
   const cartCount = cart.reduce((total, item) => total + item.qty, 0)
   const checkoutItems = checkoutCart || cart
   const orderHistory = accountProfile?.orderHistory || []
-  const trackedOrder = orderHistory.find((entry) => entry.id === route.orderId)
+  const searchableOrders = accountProfile ? orderHistory : guestOrders
+  const visibleOrders = accountProfile && !submittedOrderLookup
+    ? orderHistory
+    : searchableOrders.filter((entry) => matchesOrderContact(entry, submittedOrderLookup))
+  const trackedOrder = visibleOrders.find((entry) => entry.id === route.orderId)
   const subtotal = useMemo(() => catalog ? checkoutItems.reduce((total, item) => {
     const product = catalog.products.find((entry) => entry.id === item.productId)
     return total + (product ? product.price * item.qty : 0)
@@ -1233,6 +1281,19 @@ function App() {
       setGalleryIndex(0)
     }
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const openOrderTracking = (selectedOrder) => {
+    if (!matchesOrderContact(selectedOrder, submittedOrderLookup)) {
+      const contact = selectedOrder.email
+        || selectedOrder.shippingAddress?.email
+        || selectedOrder.phone
+        || selectedOrder.shippingAddress?.phone
+        || ''
+      setOrderLookup(contact)
+      setSubmittedOrderLookup(contact)
+    }
+    navigate('orders', { order: selectedOrder.id })
   }
 
   const openProduct = (id) => {
@@ -1547,6 +1608,22 @@ function App() {
         street: shipping.street,
         delivery,
       }
+      if (!accountToken) {
+        const guestOrder = {
+          id: newOrder.id,
+          number: newOrder.number,
+          createdAt: newOrder.createdAt,
+          status: newOrder.status,
+          statusTimeline: newOrder.statusTimeline,
+          tracking: newOrder.tracking,
+          items: newOrder.items,
+          subtotal: newOrder.subtotal,
+          total: newOrder.total,
+          email: newOrder.email,
+          phone: newOrder.shippingAddress.phone,
+        }
+        setGuestOrders((orders) => [guestOrder, ...orders])
+      }
       sessionStorage.setItem('sqb-order', JSON.stringify(newOrder))
       setOrder(newOrder)
       if (checkoutCart) setCheckoutCart(null)
@@ -1568,6 +1645,7 @@ function App() {
         count={cartCount}
         onNavigate={navigate}
         onBag={() => navigate('bag')}
+        onSignOut={signOut}
         onAccount={() => {
           if (accountProfile || accountLoading) {
             navigate('account')
@@ -1760,7 +1838,7 @@ function App() {
               <div className="account-section-heading"><div><p className="eyebrow">Your purchases</p><h2>Order history</h2></div><span className="order-count">{orderHistory.length} {orderHistory.length === 1 ? 'order' : 'orders'}</span></div>
               {orderHistory.length ? (
                 <>
-                  <div className="order-history-list">{orderHistory.slice(0, 3).map((entry) => <OrderCard key={entry.id} order={entry} catalog={catalog} onTrack={(id) => navigate('orders', { order: id })} />)}</div>
+                  <div className="order-history-list">{orderHistory.slice(0, 3).map((entry) => <OrderCard key={entry.id} order={entry} catalog={catalog} onTrack={() => openOrderTracking(entry)} />)}</div>
                   <button className="text-button view-orders-button" type="button" onClick={() => navigate('orders')}>View all orders <Icon>arrow_forward</Icon></button>
                 </>
               ) : <p className="order-history-empty">Your placed orders will appear here. Sign in before checkout to save orders to your account.</p>}
@@ -1786,17 +1864,33 @@ function App() {
 
       {route.page === 'orders' && (
         <main className="page-main orders-page">
-          <div className="breadcrumbs"><button onClick={() => navigate('home')}>Home</button><Icon>chevron_right</Icon><button onClick={() => navigate('account')}>My account</button><Icon>chevron_right</Icon><span>Order history</span></div>
-          <section className="account-heading"><p className="eyebrow">Your purchases</p><h1>Order history</h1><p>Review previous purchases and follow each order’s atelier progress.</p></section>
-          {accountLoading ? <div className="account-loading"><span className="loader" /><p>Loading your orders…</p></div> : !accountProfile ? (
-            <section className="orders-empty"><Icon>person</Icon><h2>Sign in to view your orders</h2><p>Orders placed while signed in are saved to your customer profile.</p><button className="button button-primary" type="button" onClick={() => navigate('account')}>Go to account <Icon>arrow_forward</Icon></button></section>
-          ) : orderHistory.length ? (
+          <div className="breadcrumbs"><button onClick={() => navigate('home')}>Home</button><Icon>chevron_right</Icon>{accountProfile ? <button onClick={() => navigate('account')}>My account</button> : <span>Track order</span>}<Icon>chevron_right</Icon><span>{accountProfile ? 'Order history' : 'Track order'}</span></div>
+          <section className="account-heading"><p className="eyebrow">{accountProfile ? 'Your purchases' : 'Guest order tracking'}</p><h1>{accountProfile ? 'Order history' : 'Track your order'}</h1><p>{accountProfile ? 'Review previous purchases and follow each order’s atelier progress.' : 'Follow the progress of orders placed without signing in on this device.'}</p></section>
+          {!accountLoading && <form className="order-lookup-form" onSubmit={(event) => {
+            event.preventDefault()
+            setSubmittedOrderLookup(orderLookup.trim())
+          }}>
+            <label htmlFor="order-contact-lookup">Email or phone number</label>
+            <input id="order-contact-lookup" type="text" value={orderLookup} onChange={(event) => {
+              setOrderLookup(event.target.value)
+              setSubmittedOrderLookup('')
+            }} required minLength="5" maxLength="254" autoComplete="off" placeholder="Enter the contact used at checkout" />
+            <button className="button button-primary" type="submit">Find order <Icon>search</Icon></button>
+          </form>}
+          {accountLoading ? <div className="account-loading"><span className="loader" /><p>Loading your orders…</p></div> : accountProfile && !orderHistory.length ? (
+            <section className="orders-empty"><Icon>shopping_bag</Icon><h2>No orders yet</h2><p>Your first order will appear here after you complete checkout while signed in.</p><button className="button button-primary" type="button" onClick={() => navigate('collections')}>Explore collections <Icon>arrow_forward</Icon></button></section>
+          ) : visibleOrders.length ? (
             <div className="orders-page-content">
               {trackedOrder && <OrderTracking order={trackedOrder} onBack={() => navigate('orders')} />}
-              <section className="all-orders-section"><h2>All orders <span>{orderHistory.length}</span></h2><div className="order-history-list">{orderHistory.map((entry) => <OrderCard key={entry.id} order={entry} catalog={catalog} onTrack={(id) => navigate('orders', { order: id })} />)}</div></section>
+              <section className="all-orders-section">
+                <h2>{accountProfile ? submittedOrderLookup ? 'Matching orders' : 'All orders' : 'Matching guest orders'} <span>{visibleOrders.length}</span></h2>
+                <div className="order-history-list">{visibleOrders.map((entry) => <OrderCard key={entry.id} order={entry} catalog={catalog} onTrack={() => openOrderTracking(entry)} />)}</div>
+              </section>
             </div>
-          ) : (
-            <section className="orders-empty"><Icon>shopping_bag</Icon><h2>No orders yet</h2><p>Your first order will appear here after you complete checkout while signed in.</p><button className="button button-primary" type="button" onClick={() => navigate('collections')}>Explore collections <Icon>arrow_forward</Icon></button></section>
+          ) : submittedOrderLookup ? (
+            <section className="orders-empty"><Icon>search_off</Icon><h2>No matching orders</h2><p>Check the email or phone number used at checkout and try again.</p></section>
+          ) : accountProfile ? null : (
+            <section className="orders-empty"><Icon>local_shipping</Icon><h2>Find your order</h2><p>Enter the email or phone number used at checkout. Guest orders can only be found on the device where they were placed.</p></section>
           )}
           <Footer onNavigate={navigate} />
         </main>
@@ -1836,7 +1930,7 @@ function App() {
 
       {route.page === 'confirmation' && (
         <main className="page-main confirmation-page">
-          <section className="confirmation-card"><div className="success-mark"><Icon>check</Icon></div><p className="eyebrow">Order {order?.number || 'SQ-84921'}</p><h1>Thank you{order?.name ? `, ${order.name.split(' ')[0]}` : ''}.</h1><p>Your order is confirmed. Our atelier team is preparing your garments for dispatch{order?.email ? `, and a receipt is on its way to ${order.email}` : ''}.</p><div className="confirmation-actions">{accountProfile && order?.id && <button className="button button-outline" onClick={() => navigate('orders', { order: order.id })}>Track this order <Icon>arrow_forward</Icon></button>}<button className="button button-primary" onClick={() => navigate('collections')}>Continue shopping <Icon>arrow_forward</Icon></button></div></section>
+          <section className="confirmation-card"><div className="success-mark"><Icon>check</Icon></div><p className="eyebrow">Order {order?.number || 'SQ-84921'}</p><h1>Thank you{order?.name ? `, ${order.name.split(' ')[0]}` : ''}.</h1><p>Your order is confirmed. Our atelier team is preparing your garments for dispatch{order?.email ? `, and a receipt is on its way to ${order.email}` : ''}.</p><div className="confirmation-actions">{order?.id && <button className="button button-outline" onClick={() => openOrderTracking(order)}>Track this order <Icon>arrow_forward</Icon></button>}<button className="button button-primary" onClick={() => navigate('collections')}>Continue shopping <Icon>arrow_forward</Icon></button></div></section>
           {order && <>
             <div className="confirmation-details"><section><p className="eyebrow">Shipping destination</p><h2>{order.name}</h2><p>{order.street}<br />{order.city}, {order.state} {order.postal}<br />{order.country}</p><span>{order.delivery === 'pickup' ? 'Atelier fitting & pickup' : 'Insured express courier · Complimentary'}</span></section><section><p className="eyebrow">Order total</p><h2>{money(order.total)}</h2><p>Payment method · {order.paymentMethod === 'card' ? 'Card' : order.paymentMethod === 'wallet' ? 'Express pay' : 'Bank transfer'}</p></section></div>
             <section className="confirmation-receipt"><h2>Garments ordered</h2>{order.items.map((item, index) => { const product = catalog.products.find((entry) => entry.id === item.productId); const quantity = item.quantity || item.qty; const price = item.unitPrice ?? product?.price ?? 0; const productName = item.productName || product?.name || item.productId; const image = item.image || product?.images[0]; const colorName = item.colorName || product?.colors[item.colorIndex]?.name || product?.colors[0].name; return <div className="receipt-item" key={`${item.productId}-${item.size}-${item.colorIndex}-${index}`}>{image && <img src={image} alt="" />}<div><strong>{productName}</strong><span>{colorName} · Size {item.size} · Qty {quantity}</span></div><b>{money(price * quantity)}</b></div> })}</section>

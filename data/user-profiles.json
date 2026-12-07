@@ -26,8 +26,69 @@
     },
     "createdAt": "2026-12-03T07:46:12.682Z",
     "updatedAt": "2026-12-03T07:49:43.802Z",
-    "lastLoginAt": "2026-12-05T08:23:36.472Z",
+    "lastLoginAt": "2026-12-07T08:21:37.034Z",
     "orderHistory": [
+      {
+        "id": "259bfa55-76f6-4b44-b1da-174a8e77a100",
+        "number": "SQ-MXCZ63G4-E494",
+        "createdAt": "2026-12-07T07:54:52.276Z",
+        "status": "confirmed",
+        "statusTimeline": [
+          {
+            "status": "confirmed",
+            "label": "Order confirmed",
+            "timestamp": "2026-12-07T07:54:52.276Z"
+          },
+          {
+            "status": "preparing",
+            "label": "Being prepared at the atelier",
+            "timestamp": null
+          },
+          {
+            "status": "shipped",
+            "label": "Handed to the courier",
+            "timestamp": null
+          },
+          {
+            "status": "delivered",
+            "label": "Delivered",
+            "timestamp": null
+          }
+        ],
+        "tracking": {
+          "carrier": null,
+          "trackingNumber": null,
+          "trackingUrl": null
+        },
+        "items": [
+          {
+            "productId": "celeste-bridal-gown",
+            "productName": "Celeste Bridal Gown",
+            "sku": "SQ-BR26-003",
+            "image": "/images/hero.jpg",
+            "size": "S",
+            "colorIndex": 0,
+            "colorName": "Ivory",
+            "unitPrice": 1480,
+            "quantity": 1
+          }
+        ],
+        "subtotal": 1480,
+        "total": 1480,
+        "shippingAddress": {
+          "firstName": "ankitha",
+          "lastName": "ankitha",
+          "email": "pankithainfo@gmail.com",
+          "phone": "+918977118018",
+          "street": "dilsuknagar",
+          "city": "hyderabad",
+          "state": "telangana",
+          "postal": "500077",
+          "country": "India"
+        },
+        "deliveryMethod": "courier",
+        "paymentMethod": "wallet"
+      },
       {
         "id": "6bf77118-2d45-4a30-bbd1-859a83e34158",
         "number": "SQ-MX8Q8TUI-7416",
