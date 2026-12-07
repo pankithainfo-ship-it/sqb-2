@@ -423,6 +423,11 @@
 .order-track-button .material-symbols-outlined, .view-orders-button .material-symbols-outlined { font-size: 15px; }
 .view-orders-button { display: flex; align-items: center; gap: 6px; margin-top: 15px; }
 .order-history-empty { margin: 16px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.order-lookup-form { max-width: 620px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px 12px; padding: 17px; margin: 24px 0 0; border: 1px solid var(--line); background: #fffdfc; }
+.order-lookup-form label { grid-column: 1 / -1; color: var(--ink); font-size: 11px; }
+.order-lookup-form input { width: 100%; min-width: 0; height: 43px; border: 1px solid var(--line); padding: 0 11px; background: #fffdfc; color: var(--ink); font-size: 11px; }
+.order-lookup-form input:focus { border-color: var(--berry); outline: 1px solid var(--berry); }
+.order-lookup-form .button { min-height: 43px; }
 .orders-page-content { padding: 28px 0 70px; }
 .order-tracking-panel { padding: 22px; margin-bottom: 27px; border: 1px solid var(--line); background: #fff5f4; }
 .order-tracking-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
@@ -655,6 +660,9 @@
   .account-order-history { padding: 22px 0 45px; }
   .order-history-card { padding: 13px; }
   .order-tracking-panel { padding: 16px; }
+  .order-lookup-form { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 13px; }
+  .order-lookup-form label { grid-column: auto; }
+  .order-lookup-form .button { justify-self: start; }
   .order-tracking-heading { flex-direction: column; gap: 12px; }
   .order-tracking-heading h2 { font-size: 24px; }
   .orders-empty { padding: 55px 15px; }
