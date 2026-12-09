@@ -9,7 +9,6 @@
       "material": "Garnet Mulberry Silk",
       "description": "Cut on the bias from 22-momme mulberry silk, featuring a hand-draped cowl neckline, French seams, and an invisible side zip for fluid movement.",
       "images": [
-        "/images/look-two.jpg",
         "/images/look-two.jpg"
       ],
       "colors": [
@@ -59,8 +58,7 @@
       "material": "Ivory Silk Mikado",
       "description": "A modern heirloom in luminous ivory mikado silk, with a sculpted bodice, softly structured waist, and a sweeping train finished by hand.",
       "images": [
-        "/images/hero.jpg",
-        "/images/look-two.jpg"
+        "/images/hero.jpg"
       ],
       "colors": [
         {
@@ -105,8 +103,7 @@
       "material": "Espresso Cotton Velvet",
       "description": "A quietly confident, tailored silhouette in plush cotton velvet. Finished with a sharp peak lapel, satin lining, and considered interior details.",
       "images": [
-        "/images/look-four.jpg",
-        "/images/look-three.jpg"
+        "/images/look-four.jpg"
       ],
       "colors": [
         {
@@ -151,8 +148,7 @@
       "material": "Champagne Silk Charmeuse",
       "description": "A fluid, floor-skimming slip gown in luminous silk charmeuse, with delicate straps and a graceful draped neckline.",
       "images": [
-        "/images/look-two.jpg",
-        "/images/hero.jpg"
+        "/images/look-two.jpg"
       ],
       "colors": [
         {
@@ -196,8 +192,7 @@
       "material": "Dusty Rose Silk Organza",
       "description": "Airy silk organza lends a romantic softness to this softly gathered blouse, finished with covered buttons and a gentle stand collar.",
       "images": [
-        "/images/look-three.jpg",
-        "/images/look-two.jpg"
+        "/images/look-three.jpg"
       ],
       "colors": [
         {
@@ -242,8 +237,7 @@
       "material": "Deep Garnet Silk Crepe",
       "description": "A graceful finishing layer in deep garnet silk crepe, with a fluid drape and an elegant movement from shoulder to hem.",
       "images": [
-        "/images/look-four.jpg",
-        "/images/hero.jpg"
+        "/images/look-four.jpg"
       ],
       "colors": [
         {
