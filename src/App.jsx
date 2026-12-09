@@ -29,7 +29,7 @@ const readStoredGuestOrders = () => {
 const initialRoute = () => {
   const params = new URLSearchParams(window.location.search)
   return {
-    page: params.get('view') || 'home',
+    page: params.get('view') || 'collections',
     productId: params.get('product'),
     orderId: params.get('order'),
   }
@@ -153,7 +153,6 @@ function Header({ count, onNavigate, onBag, onAccount, onSignOut, accountProfile
           <nav className="desktop-nav" aria-label="Primary navigation">
             <button type="button" onClick={() => onNavigate('home')}>Home</button>
             <button type="button" onClick={() => onNavigate('collections')}>Collections</button>
-            <button type="button" onClick={() => onNavigate('admin')}>Admin</button>
             <a href="#atelier">Our atelier</a>
             <a href="#contact">Contact</a>
             {accountProfile
@@ -193,6 +192,8 @@ function Header({ count, onNavigate, onBag, onAccount, onSignOut, accountProfile
 }
 
 function AccountAccessForm({
+  signInType,
+  setSignInType,
   accountMode,
   setAccountMode,
   credentials,
@@ -200,6 +201,7 @@ function AccountAccessForm({
   error,
   saving,
   onSubmit,
+  onAdminSubmit,
   onClearError,
   autoFocus = false,
 }) {
@@ -210,21 +212,31 @@ function AccountAccessForm({
 
   return (
     <>
-      <div className="account-tabs" role="tablist" aria-label="Account options">
-        <button type="button" role="tab" aria-selected={accountMode === 'login'} className={accountMode === 'login' ? 'active' : ''} onClick={() => changeMode('login')}>Sign in</button>
-        <button type="button" role="tab" aria-selected={accountMode === 'register'} className={accountMode === 'register' ? 'active' : ''} onClick={() => changeMode('register')}>Create account</button>
+      <div className="account-tabs account-role-tabs" role="tablist" aria-label="Sign-in type">
+        <button type="button" role="tab" aria-selected={signInType === 'customer'} className={signInType === 'customer' ? 'active' : ''} onClick={() => { setSignInType('customer'); onClearError() }}>Customer</button>
+        <button type="button" role="tab" aria-selected={signInType === 'admin'} className={signInType === 'admin' ? 'active' : ''} onClick={() => { setSignInType('admin'); setAccountMode('login'); onClearError() }}>Admin</button>
       </div>
-      <p className="account-auth-intro">{accountMode === 'register' ? 'Create your account to save your profile and delivery details.' : 'Sign in to view and update your customer profile.'}</p>
-      <form className="account-form" onSubmit={onSubmit}>
-        {accountMode === 'register' && <div className="account-form-grid">
+      {signInType === 'customer' && (
+        <div className="account-tabs" role="tablist" aria-label="Customer account options">
+          <button type="button" role="tab" aria-selected={accountMode === 'login'} className={accountMode === 'login' ? 'active' : ''} onClick={() => changeMode('login')}>Sign in</button>
+          <button type="button" role="tab" aria-selected={accountMode === 'register'} className={accountMode === 'register' ? 'active' : ''} onClick={() => changeMode('register')}>Create account</button>
+        </div>
+      )}
+      <p className="account-auth-intro">{signInType === 'admin'
+        ? 'Sign in to manage products and store details.'
+        : accountMode === 'register'
+          ? 'Create your account to save your profile and delivery details.'
+          : 'Sign in to view and update your customer profile.'}</p>
+      <form className="account-form" onSubmit={signInType === 'admin' ? onAdminSubmit : onSubmit}>
+        {signInType === 'customer' && accountMode === 'register' && <div className="account-form-grid">
           <label>First name<input name="firstName" value={credentials.firstName} onChange={onCredentialsChange} required maxLength="80" autoComplete="given-name" /></label>
           <label>Last name<input name="lastName" value={credentials.lastName} onChange={onCredentialsChange} required maxLength="80" autoComplete="family-name" /></label>
         </div>}
-        <label>Email address<input name="email" type="email" value={credentials.email} onChange={onCredentialsChange} required maxLength="254" autoComplete="email" autoFocus={autoFocus && accountMode === 'login'} /></label>
-        <label>Password<input name="password" type="password" value={credentials.password} onChange={onCredentialsChange} required minLength="8" maxLength="128" autoComplete={accountMode === 'register' ? 'new-password' : 'current-password'} />{accountMode === 'register' && <span className="field-hint">Use at least 8 characters.</span>}</label>
+        <label>{signInType === 'admin' ? 'Admin email address' : 'Email address'}<input name="email" type="email" value={credentials.email} onChange={onCredentialsChange} required maxLength="254" autoComplete="email" autoFocus={autoFocus && accountMode === 'login'} /></label>
+        <label>Password<input name="password" type="password" value={credentials.password} onChange={onCredentialsChange} required minLength={signInType === 'customer' && accountMode === 'register' ? 8 : undefined} maxLength="128" autoComplete={signInType === 'customer' && accountMode === 'register' ? 'new-password' : 'current-password'} />{signInType === 'customer' && accountMode === 'register' && <span className="field-hint">Use at least 8 characters.</span>}</label>
         {error && <p className="account-error" role="alert" aria-live="assertive">{error}</p>}
-        <button className="button button-primary" type="submit" disabled={saving}>{saving ? accountMode === 'register' ? 'Creating account…' : 'Signing in…' : accountMode === 'register' ? 'Create account' : 'Sign in'} {!saving && <Icon>arrow_forward</Icon>}</button>
-        <p className="account-local-note"><Icon>lock</Icon> Passwords are stored as secure hashes in a separate local JSON file. This demo is intended for local use only.</p>
+        <button className="button button-primary" type="submit" disabled={saving}>{saving ? accountMode === 'register' && signInType === 'customer' ? 'Creating account…' : 'Signing in…' : signInType === 'admin' ? 'Admin sign in' : accountMode === 'register' ? 'Create account' : 'Sign in'} {!saving && <Icon>arrow_forward</Icon>}</button>
+        {signInType === 'customer' && <p className="account-local-note"><Icon>lock</Icon> Passwords are stored as secure hashes in a separate local JSON file. This demo is intended for local use only.</p>}
       </form>
     </>
   )
@@ -239,8 +251,8 @@ function AccountLoginModal(props) {
       <section className="account-modal account-login-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
         <div className="account-modal-heading">
           <div>
-            <p className="eyebrow">Your atelier account</p>
-            <h2 id="account-modal-title">{accountMode === 'register' ? 'Create your account' : 'Welcome back'}</h2>
+            <p className="eyebrow">{formProps.signInType === 'admin' ? 'Store management' : 'Your atelier account'}</p>
+            <h2 id="account-modal-title">{formProps.signInType === 'admin' ? 'Admin sign in' : accountMode === 'register' ? 'Create your account' : 'Welcome back'}</h2>
           </div>
           <button className="icon-button account-modal-close" type="button" onClick={onClose} aria-label="Close sign-in window"><Icon>close</Icon></button>
         </div>
@@ -261,7 +273,7 @@ function Footer({ onNavigate }) {
           <p>Considered design. Exceptional craft. Pieces made to be treasured.</p>
           <span>418 Mercer Promenade, Suite 2B<br />Tuesday – Sunday, 10:00 AM – 7:00 PM</span>
         </div>
-        <div><h3>Explore</h3><button onClick={() => onNavigate('collections')}>All collections</button><button onClick={() => onNavigate('admin')}>Admin sign in</button><a href="#atelier">Our atelier</a></div>
+        <div><h3>Explore</h3><button onClick={() => onNavigate('collections')}>All collections</button><a href="#atelier">Our atelier</a></div>
         <div><h3>Client care</h3><a href="mailto:hello@stylequeenatelier.com">Get in touch</a><a href="#contact">Shipping & returns</a></div>
         <div className="footer-note"><span>THE ATELIER LETTER</span><p>A little inspiration, delivered occasionally.</p><a href="mailto:hello@stylequeenatelier.com">Join our list <Icon>arrow_forward</Icon></a></div>
       </div>
@@ -286,6 +298,25 @@ function ProductCard({ product, onOpen, onAdd }) {
       </div>
       <button className="quick-add-mobile" type="button" onClick={() => onAdd(product)}>Add to bag <Icon>arrow_forward</Icon></button>
     </article>
+  )
+}
+
+function CollectionFilterSection({ title, children }) {
+  return (
+    <details className="collection-filter-section">
+      <summary><span>{title}</span><Icon>expand_more</Icon></summary>
+      <div className="collection-filter-options">{children}</div>
+    </details>
+  )
+}
+
+function CollectionFilterOption({ label, checked, onChange, count, type = 'checkbox', name }) {
+  return (
+    <label className="collection-filter-option">
+      <input type={type} name={name} checked={checked} onChange={onChange} />
+      <span>{label}</span>
+      {count !== undefined && <small>{count}</small>}
+    </label>
   )
 }
 
@@ -774,15 +805,14 @@ const emptyCatalogProductForm = {
 const slugifyProductName = (name) =>
   name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 100)
 
-function AdminPage({ catalog, onProductAdded }) {
-  const [token, setToken] = useState(() => sessionStorage.getItem('sqb-admin-token') || '')
-  const [credentials, setCredentials] = useState({ email: '', password: '' })
+function AdminPage({ catalog, onProductAdded, token, setToken, onAdminSignIn }) {
   const [productId, setProductId] = useState(catalog.products[0]?.id || '')
   const [activeTab, setActiveTab] = useState('overview')
   const [productDetails, setProductDetails] = useState({})
   const [detailsLoading, setDetailsLoading] = useState(true)
   const [detailsError, setDetailsError] = useState('')
-  const [loading, setLoading] = useState(Boolean(sessionStorage.getItem('sqb-admin-token')))
+  const [checkedToken, setCheckedToken] = useState('')
+  const loading = Boolean(token) && checkedToken !== token
   const [authenticated, setAuthenticated] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -793,6 +823,7 @@ function AdminPage({ catalog, onProductAdded }) {
 
   useEffect(() => {
     if (!token) return undefined
+
     let active = true
     fetch('/api/admin/session', { headers: { Authorization: `Bearer ${token}` } })
       .then(async (response) => {
@@ -804,19 +835,22 @@ function AdminPage({ catalog, onProductAdded }) {
         if (active) {
           setDetailsLoading(true)
           setAuthenticated(true)
+          setCheckedToken(token)
         }
       })
       .catch((sessionError) => {
         if (!active) return
         sessionStorage.removeItem('sqb-admin-token')
         setToken('')
+        setAuthenticated(false)
         setError(sessionError.message)
+        setCheckedToken(token)
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (active) setCheckedToken(token)
       })
     return () => { active = false }
-  }, [token])
+  }, [token, setToken])
 
   useEffect(() => {
     if (!authenticated) return undefined
@@ -838,30 +872,6 @@ function AdminPage({ catalog, onProductAdded }) {
       })
     return () => { active = false }
   }, [authenticated, catalog])
-
-  const signIn = async (event) => {
-    event.preventDefault()
-    setError('')
-    setSaving(true)
-    setLoading(true)
-    try {
-      const response = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials),
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'Admin sign-in failed.')
-      sessionStorage.setItem('sqb-admin-token', result.token)
-      setDetailsLoading(true)
-      setToken(result.token)
-    } catch (loginError) {
-      setError(loginError.message)
-      setLoading(false)
-    } finally {
-      setSaving(false)
-    }
-  }
 
   const signOut = async () => {
     try {
@@ -955,11 +965,11 @@ function AdminPage({ catalog, onProductAdded }) {
   return (
     <main className="page-main admin-page">
       <div className="breadcrumbs"><span>Admin</span></div>
-      <section className="account-heading">
+      {/* <section className="account-heading">
         <p className="eyebrow">Store management</p>
         <h1>{authenticated ? 'Manage product details' : 'Admin sign in'}</h1>
         <p>Product highlights, seller details, ratings, and benefits are managed here.</p>
-      </section>
+      </section> */}
       {loading ? <div className="account-loading"><span className="loader" /><p>Checking admin access…</p></div> : authenticated ? (
         <section className="admin-content">
           <div className="admin-dashboard-heading">
@@ -1086,13 +1096,8 @@ function AdminPage({ catalog, onProductAdded }) {
         </section>
       ) : (
         <section className="admin-login-card">
-          <p>Use your administrator credentials to edit store product information.</p>
-          <form className="account-form" onSubmit={signIn}>
-            <label>Email<input type="email" autoComplete="username" value={credentials.email} onChange={(event) => setCredentials((current) => ({ ...current, email: event.target.value }))} required maxLength="254" /></label>
-            <label>Password<input type="password" autoComplete="current-password" value={credentials.password} onChange={(event) => setCredentials((current) => ({ ...current, password: event.target.value }))} required maxLength="128" /></label>
-            {error && <p className="account-error" role="alert">{error}</p>}
-            <button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Signing in…' : 'Admin sign in'} {!saving && <Icon>arrow_forward</Icon>}</button>
-          </form>
+          <p>{error || 'Use the shared sign-in section to access store management.'}</p>
+          <button className="button button-primary" type="button" onClick={onAdminSignIn}>Admin sign in <Icon>arrow_forward</Icon></button>
           <p className="admin-login-help">Configure SQB_ADMIN_EMAIL and SQB_ADMIN_PASSWORD in the server environment before signing in.</p>
         </section>
       )}
@@ -1111,7 +1116,19 @@ function App() {
   })
   const [searchOpen, setSearchOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const [activeCategory, setActiveCategory] = useState('All Collections')
+  const [collectionFilters, setCollectionFilters] = useState({
+    categories: [],
+    genders: [],
+    colors: [],
+    materials: [],
+    sizes: [],
+    minPrice: '',
+    maxPrice: '',
+    minRating: 0,
+    discountedOnly: false,
+  })
+  const [productRatingSummaries, setProductRatingSummaries] = useState({})
+  const [ratingFilterError, setRatingFilterError] = useState('')
   const [sort, setSort] = useState('Featured')
   const [selectedSize, setSelectedSize] = useState('S')
   const [selectedColor, setSelectedColor] = useState(0)
@@ -1120,11 +1137,13 @@ function App() {
   const [shipping, setShipping] = useState({ email: '', phone: '', firstName: '', lastName: '', street: '', city: '', state: '', postal: '', country: '' })
   const [shippingSaving, setShippingSaving] = useState(false)
   const [shippingError, setShippingError] = useState('')
+  const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem('sqb-admin-token') || '')
   const [accountToken, setAccountToken] = useState(() => sessionStorage.getItem('sqb-account-token') || '')
   const [accountProfile, setAccountProfile] = useState(null)
   const [accountForm, setAccountForm] = useState(emptyProfileForm)
   const [selectedShippingAddressId, setSelectedShippingAddressId] = useState('')
   const [accountCredentials, setAccountCredentials] = useState({ firstName: '', lastName: '', email: '', password: '' })
+  const [signInType, setSignInType] = useState('customer')
   const [accountMode, setAccountMode] = useState('login')
   const [loginPopupOpen, setLoginPopupOpen] = useState(false)
   const accountButtonRef = useRef(null)
@@ -1167,6 +1186,28 @@ function App() {
       .then(setCatalog)
       .catch((error) => setLoadError(error.message))
   }, [])
+
+  useEffect(() => {
+    if (!catalog) return undefined
+
+    let active = true
+    Promise.all(catalog.products.map(async (product) => {
+      const response = await fetch(`/api/product-details?productId=${encodeURIComponent(product.id)}`)
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || `Could not load rating for ${product.name}.`)
+      return [product.id, Number(result.details?.ratingSummary?.rating) || 0]
+    }))
+      .then((records) => {
+        if (!active) return
+        setProductRatingSummaries(Object.fromEntries(records))
+        setRatingFilterError('')
+      })
+      .catch((error) => {
+        if (active) setRatingFilterError(error.message)
+      })
+
+    return () => { active = false }
+  }, [catalog])
 
   useEffect(() => {
     localStorage.setItem('sqb-cart', JSON.stringify(cart))
@@ -1259,17 +1300,77 @@ function App() {
   const activeSize = currentProduct && !currentProduct.sizes.includes(selectedSize)
     ? currentProduct.sizes[0]
     : selectedSize
-  const activeCollection = catalog?.collections.find((collection) => collection.name === activeCategory)
+  const filterProducts = catalog?.products || []
+  const availableCategories = (catalog?.collections || []).filter((collection) =>
+    filterProducts.some((product) => product.category === collection.name))
+  const availableGenders = [...new Set(filterProducts.map((product) => product.gender || 'Women'))]
+  const availableColors = [...new Set(filterProducts.flatMap((product) => product.colors.map((color) => color.name)))]
+  const availableMaterials = [...new Set(filterProducts.map((product) => product.material))]
+  const availableSizes = [...new Set(filterProducts.flatMap((product) => product.sizes))]
+  const ratedProductCount = filterProducts.filter((product) =>
+    (Number(productRatingSummaries[product.id]) || 0) > 0).length
+  const discountedProductCount = filterProducts.filter((product) =>
+    (Number(product.discountPercentage) || 0) > 0).length
   const visibleProducts = useMemo(() => {
     if (!catalog) return []
     let products = [...catalog.products]
-    if (activeCategory !== 'All Collections') products = products.filter((product) => product.category === activeCategory)
+    if (collectionFilters.categories.length) {
+      products = products.filter((product) => collectionFilters.categories.includes(product.category))
+    }
+    if (collectionFilters.genders.length) {
+      products = products.filter((product) => collectionFilters.genders.includes(product.gender || 'Women'))
+    }
+    if (collectionFilters.colors.length) {
+      products = products.filter((product) => product.colors.some((color) => collectionFilters.colors.includes(color.name)))
+    }
+    if (collectionFilters.materials.length) {
+      products = products.filter((product) => collectionFilters.materials.includes(product.material))
+    }
+    if (collectionFilters.sizes.length) {
+      products = products.filter((product) => product.sizes.some((size) => collectionFilters.sizes.includes(size)))
+    }
+    if (collectionFilters.minPrice !== '') {
+      products = products.filter((product) => product.price >= Number(collectionFilters.minPrice))
+    }
+    if (collectionFilters.maxPrice !== '') {
+      products = products.filter((product) => product.price <= Number(collectionFilters.maxPrice))
+    }
+    if (collectionFilters.minRating) {
+      products = products.filter((product) =>
+        (Number(productRatingSummaries[product.id]) || 0) >= collectionFilters.minRating)
+    }
+    if (collectionFilters.discountedOnly) {
+      products = products.filter((product) => (Number(product.discountPercentage) || 0) > 0)
+    }
     if (search.trim()) products = products.filter((product) => `${product.name} ${product.material} ${product.category}`.toLowerCase().includes(search.toLowerCase()))
     if (sort === 'Price: Low to High') products.sort((a, b) => a.price - b.price)
     if (sort === 'Price: High to Low') products.sort((a, b) => b.price - a.price)
     if (sort === 'Newest Arrivals') products.sort((a, b) => b.isNew - a.isNew)
     return products
-  }, [catalog, activeCategory, sort, search])
+  }, [catalog, collectionFilters, productRatingSummaries, sort, search])
+
+  const toggleCollectionFilter = (key, value) => {
+    setCollectionFilters((current) => ({
+      ...current,
+      [key]: current[key].includes(value)
+        ? current[key].filter((selected) => selected !== value)
+        : [...current[key], value],
+    }))
+  }
+  const clearCollectionFilters = () => {
+    setCollectionFilters({
+      categories: [],
+      genders: [],
+      colors: [],
+      materials: [],
+      sizes: [],
+      minPrice: '',
+      maxPrice: '',
+      minRating: 0,
+      discountedOnly: false,
+    })
+    setSearch('')
+  }
 
   const navigate = (page, params = {}) => {
     const query = new URLSearchParams({ view: page, ...params })
@@ -1353,6 +1454,13 @@ function App() {
     setAccountError('')
     setAccountCredentials((details) => ({ ...details, password: '' }))
     accountButtonRef.current?.focus()
+  }
+  const openAdminSignIn = () => {
+    setSignInType('admin')
+    setAccountMode('login')
+    setAccountError('')
+    setAccountCredentials((details) => ({ ...details, password: '' }))
+    setLoginPopupOpen(true)
   }
   const closePersonalDetails = () => {
     setPersonalDetailsOpen(false)
@@ -1458,6 +1566,31 @@ function App() {
       }
     } catch (error) {
       setAccountError(`${accountMode === 'register' ? 'Could not create account' : 'Could not sign in'}: ${error.message}`)
+    } finally {
+      setAccountSaving(false)
+    }
+  }
+
+  const submitAdminCredentials = async (event) => {
+    event.preventDefault()
+    setAccountError('')
+    setAccountSaving(true)
+    try {
+      const response = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: accountCredentials.email, password: accountCredentials.password }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Admin sign-in failed.')
+      sessionStorage.setItem('sqb-admin-token', result.token)
+      setAdminToken(result.token)
+      setAccountCredentials((details) => ({ ...details, password: '' }))
+      setLoginPopupOpen(false)
+      setSignInType('customer')
+      navigate('admin')
+    } catch (error) {
+      setAccountError(`Could not sign in as admin: ${error.message}`)
     } finally {
       setAccountSaving(false)
     }
@@ -1650,6 +1783,7 @@ function App() {
           if (accountProfile || accountLoading) {
             navigate('account')
           } else {
+            setSignInType('customer')
             setAccountMode('login')
             setAccountError('')
             setLoginPopupOpen(true)
@@ -1662,9 +1796,11 @@ function App() {
         onSearch={() => { setSearchOpen((open) => !open); if (searchOpen) setSearch('') }}
       />
 
-      {loginPopupOpen && !accountProfile && (
+      {loginPopupOpen && (
         <AccountLoginModal
           onClose={closeAccountPopup}
+          signInType={signInType}
+          setSignInType={setSignInType}
           accountMode={accountMode}
           setAccountMode={setAccountMode}
           credentials={accountCredentials}
@@ -1673,6 +1809,7 @@ function App() {
           error={accountError}
           saving={accountSaving}
           onSubmit={(event) => submitAccountCredentials(event, true)}
+          onAdminSubmit={submitAdminCredentials}
           autoFocus
         />
       )}
@@ -1712,12 +1849,107 @@ function App() {
       {route.page === 'collections' && (
         <main className="page-main">
           <div className="breadcrumbs"><button onClick={() => navigate('home')}>Home</button><Icon>chevron_right</Icon><span>Fashion Collections</span></div>
-          <section className="collection-intro"><div><p className="eyebrow">The Style Queen edit</p><h1>Fashion collections</h1><p>{activeCollection?.description || 'Curated ready-to-wear and atelier-finished garments, available for immediate dispatch or custom fitting.'}</p></div><span className="collection-count">{visibleProducts.length.toString().padStart(2, '0')} pieces</span></section>
-          <div className="collection-toolbar">
-            <div className="filter-chips">{['All Collections', ...catalog.collections.map((collection) => collection.name)].map((category) => <button key={category} className={activeCategory === category ? 'filter-chip active' : 'filter-chip'} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
-            <label className="sort-control">Sort by <select value={sort} onChange={(event) => setSort(event.target.value)}><option>Featured</option><option>Price: Low to High</option><option>Price: High to Low</option><option>Newest Arrivals</option></select></label>
+          <div className="collection-layout">
+            <aside className="collection-filter-panel" aria-label="Product filters">
+              <div className="collection-filter-heading">
+                <div><h2>Filters</h2><p>{filterProducts.length} Products</p></div>
+                <button type="button" className="collection-filter-clear" onClick={clearCollectionFilters}>Clear all</button>
+              </div>
+              <CollectionFilterSection title="Category">
+                {availableCategories.map((collection) => (
+                  <CollectionFilterOption
+                    key={collection.id}
+                    label={collection.name}
+                    checked={collectionFilters.categories.includes(collection.name)}
+                    onChange={() => toggleCollectionFilter('categories', collection.name)}
+                    count={filterProducts.filter((product) => product.category === collection.name).length}
+                  />
+                ))}
+              </CollectionFilterSection>
+              <CollectionFilterSection title="Gender">
+                {availableGenders.map((gender) => (
+                  <CollectionFilterOption
+                    key={gender}
+                    label={gender}
+                    checked={collectionFilters.genders.includes(gender)}
+                    onChange={() => toggleCollectionFilter('genders', gender)}
+                    count={filterProducts.filter((product) => (product.gender || 'Women') === gender).length}
+                  />
+                ))}
+              </CollectionFilterSection>
+              <CollectionFilterSection title="Color">
+                {availableColors.map((color) => (
+                  <CollectionFilterOption
+                    key={color}
+                    label={color}
+                    checked={collectionFilters.colors.includes(color)}
+                    onChange={() => toggleCollectionFilter('colors', color)}
+                    count={filterProducts.filter((product) => product.colors.some((entry) => entry.name === color)).length}
+                  />
+                ))}
+              </CollectionFilterSection>
+              <CollectionFilterSection title="Fabric">
+                {availableMaterials.map((material) => (
+                  <CollectionFilterOption
+                    key={material}
+                    label={material}
+                    checked={collectionFilters.materials.includes(material)}
+                    onChange={() => toggleCollectionFilter('materials', material)}
+                    count={filterProducts.filter((product) => product.material === material).length}
+                  />
+                ))}
+              </CollectionFilterSection>
+              <CollectionFilterSection title="Size">
+                {availableSizes.map((size) => (
+                  <CollectionFilterOption
+                    key={size}
+                    label={size}
+                    checked={collectionFilters.sizes.includes(size)}
+                    onChange={() => toggleCollectionFilter('sizes', size)}
+                    count={filterProducts.filter((product) => product.sizes.includes(size)).length}
+                  />
+                ))}
+              </CollectionFilterSection>
+              <CollectionFilterSection title="Price">
+                <div className="collection-price-fields">
+                  <label>Min price<input type="number" min="0" value={collectionFilters.minPrice} onChange={(event) => setCollectionFilters((current) => ({ ...current, minPrice: event.target.value }))} /></label>
+                  <span>to</span>
+                  <label>Max price<input type="number" min="0" value={collectionFilters.maxPrice} onChange={(event) => setCollectionFilters((current) => ({ ...current, maxPrice: event.target.value }))} /></label>
+                </div>
+              </CollectionFilterSection>
+              <CollectionFilterSection title="Rating">
+                {[5, 4, 3, 2, 1].map((rating) => (
+                  <CollectionFilterOption
+                    key={rating}
+                    type="radio"
+                    name="collection-rating"
+                    label={`${rating} stars & up`}
+                    checked={collectionFilters.minRating === rating}
+                    onChange={() => setCollectionFilters((current) => ({ ...current, minRating: rating }))}
+                    count={filterProducts.filter((product) => (Number(productRatingSummaries[product.id]) || 0) >= rating).length}
+                  />
+                ))}
+                {!ratedProductCount && <p className="collection-filter-note">No products have ratings yet.</p>}
+                {ratingFilterError && <p className="collection-filter-error" role="status">Ratings could not be loaded: {ratingFilterError}</p>}
+              </CollectionFilterSection>
+              <CollectionFilterSection title="Discount">
+                <CollectionFilterOption
+                  label="Discounted products"
+                  checked={collectionFilters.discountedOnly}
+                  onChange={(event) => setCollectionFilters((current) => ({ ...current, discountedOnly: event.target.checked }))}
+                  count={discountedProductCount}
+                />
+                {!discountedProductCount && <p className="collection-filter-note">No products currently have a discount.</p>}
+              </CollectionFilterSection>
+            </aside>
+            <section className="collection-results" aria-label="Collection products">
+              <div className="collection-toolbar">
+                <span className="collection-results-count">Showing {visibleProducts.length} of {filterProducts.length} products</span>
+                <label className="sort-control">Sort by <select value={sort} onChange={(event) => setSort(event.target.value)}><option>Featured</option><option>Price: Low to High</option><option>Price: High to Low</option><option>Newest Arrivals</option></select></label>
+              </div>
+              {visibleProducts.length ? <div className="product-grid collection-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} onOpen={openProduct} onAdd={addToCart} />)}</div> : <div className="empty-search"><Icon>search_off</Icon><h2>No pieces found</h2><p>Try changing or clearing the filters.</p><button className="button button-outline" onClick={clearCollectionFilters}>Clear filters</button></div>}
+            </section>
           </div>
-          {visibleProducts.length ? <div className="product-grid collection-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} onOpen={openProduct} onAdd={addToCart} />)}</div> : <div className="empty-search"><Icon>search_off</Icon><h2>No pieces found</h2><p>Try another search or choose a different collection.</p><button className="button button-outline" onClick={() => { setSearch(''); setActiveCategory('All Collections') }}>Clear filters</button></div>}
           <Footer onNavigate={navigate} />
         </main>
       )}
@@ -1734,7 +1966,7 @@ function App() {
               <div className="product-info-heading"><p className="eyebrow">{currentProduct.category}<span>{currentProduct.sku}</span></p><h1>{currentProduct.name}</h1><p className="detail-price">{money(currentProduct.price)}</p></div>
               <p className="product-description">{currentProduct.description}</p>
               <div className="option-group"><div className="option-heading"><span>Color: <b>{currentProduct.colors[selectedColor].name}</b></span></div><div className="color-options">{currentProduct.colors.map((color, index) => <button key={color.name} style={{ '--swatch': color.hex }} className={selectedColor === index ? 'color-swatch selected' : 'color-swatch'} onClick={() => setSelectedColor(index)} aria-label={color.name} aria-pressed={selectedColor === index} />)}</div></div>
-              <div className="option-group"><div className="option-heading"><span>Select size</span><details className="size-guide"><summary><Icon>straighten</Icon> Size guide</summary><div className="size-popover"><strong>Find your fit</strong><p>Our pieces are designed for a relaxed, true-to-size fit. Between sizes? We recommend sizing up.</p><span>XS  ·  S  ·  M  ·  L  ·  XL</span></div></details></div><div className="size-options">{currentProduct.sizes.map((size) => <button key={size} className={activeSize === size ? 'size-option selected' : 'size-option'} onClick={() => setSelectedSize(size)} aria-pressed={activeSize === size}>{size}</button>)}</div></div>
+              <div className="option-group"><div className="option-heading"><span>Select size</span><details className="size-guide"><summary><Icon>straighten</Icon> Size guide</summary><div className="size-popover"><strong>Find your fit</strong><p>Our pieces are designed for a relaxed, true-to-size fit. Between sizes? We recommend sizing up.</p><span>XS  ·  S  ·  M  ·  L  ·  XL</span></div></details></div><div className="size-options">{currentProduct.sizes.map((size) => <button key={size} className={activeSize === size ? 'size-option selected' : 'size-option'} onClick={() => setSelectedSize(size)} aria-pressed={activeSize === size}><span>{size}</span><small>{money(currentProduct.price)}</small></button>)}</div></div>
               <div className="purchase-actions"><button className="button button-primary add-to-bag" onClick={() => addToCart(currentProduct, activeSize)}><Icon>shopping_bag</Icon> Add to bag</button><button className="button button-outline buy-now-button" onClick={() => buyNow(currentProduct, activeSize, selectedColor)}><Icon>bolt</Icon> Buy now</button><button className="icon-button wishlist-button" aria-label={wishlist.includes(currentProduct.id) ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={wishlist.includes(currentProduct.id)} onClick={() => toggleWishlist(currentProduct)}><Icon className={wishlist.includes(currentProduct.id) ? 'filled-icon' : ''}>favorite</Icon></button></div>
               <button className="custom-stitching" onClick={() => setNotice('Our atelier team will be delighted to help. Write to hello@stylequeenatelier.com')}><Icon>content_cut</Icon> Request custom stitching</button>
               <div className="specifications">{currentProduct.specifications.map((spec) => <div key={spec.label}><span>{spec.label}</span><b>{spec.value}</b></div>)}</div>
@@ -1752,7 +1984,13 @@ function App() {
         </main>
       )}
 
-      {route.page === 'admin' && <AdminPage catalog={catalog} onProductAdded={(product) => setCatalog((current) => ({ ...current, products: [...current.products, product] }))} />}
+      {route.page === 'admin' && <AdminPage
+        catalog={catalog}
+        token={adminToken}
+        setToken={setAdminToken}
+        onAdminSignIn={openAdminSignIn}
+        onProductAdded={(product) => setCatalog((current) => ({ ...current, products: [...current.products, product] }))}
+      />}
 
       {route.page === 'bag' && (
         <main className="page-main">
@@ -1847,6 +2085,8 @@ function App() {
           ) : (
             <section className="account-content account-auth">
              <AccountAccessForm
+               signInType={signInType}
+               setSignInType={setSignInType}
                accountMode={accountMode}
                setAccountMode={setAccountMode}
                credentials={accountCredentials}
@@ -1855,6 +2095,7 @@ function App() {
                error={accountError}
                saving={accountSaving}
                onSubmit={submitAccountCredentials}
+               onAdminSubmit={submitAdminCredentials}
              />
             </section>
           )}

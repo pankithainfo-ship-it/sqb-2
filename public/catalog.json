@@ -5,7 +5,8 @@
     { "id": "evening-wear", "name": "Evening Wear", "description": "Silhouettes for evenings worth remembering." },
     { "id": "bridal-couture", "name": "Bridal Couture", "description": "Heirloom gowns, thoughtfully made to order." },
     { "id": "tailored-suits", "name": "Tailored Suits", "description": "Modern tailoring with an atelier finish." },
-    { "id": "silk-separates", "name": "Silk Separates", "description": "Soft, considered pieces in fine silk." }
+    { "id": "silk-separates", "name": "Silk Separates", "description": "Soft, considered pieces in fine silk." },
+    { "id": "kids", "name": "Kids Wear", "description": "Soft, considered pieces in fine silk." }
   ],
   "services": [
     { "icon": "content_cut", "title": "Custom stitching", "description": "Made-to-measure patterns, drafted for your personal silhouette." },
