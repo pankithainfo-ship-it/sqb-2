@@ -1133,6 +1133,7 @@ function App() {
   const [selectedSize, setSelectedSize] = useState('S')
   const [selectedColor, setSelectedColor] = useState(0)
   const [galleryIndex, setGalleryIndex] = useState(0)
+  const [galleryZoom, setGalleryZoom] = useState({ active: false, x: 50, y: 50 })
   const [notice, setNotice] = useState('')
   const [shipping, setShipping] = useState({ email: '', phone: '', firstName: '', lastName: '', street: '', city: '', state: '', postal: '', country: '' })
   const [shippingSaving, setShippingSaving] = useState(false)
@@ -1380,6 +1381,7 @@ function App() {
     if (page !== 'product') {
       setSelectedSize('S')
       setGalleryIndex(0)
+      setGalleryZoom({ active: false, x: 50, y: 50 })
     }
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -1402,6 +1404,7 @@ function App() {
     setSelectedSize(product?.sizes.includes('S') ? 'S' : product?.sizes[0] || 'S')
     setSelectedColor(0)
     setGalleryIndex(0)
+    setGalleryZoom({ active: false, x: 50, y: 50 })
     navigate('product', { product: id })
   }
 
@@ -1959,8 +1962,24 @@ function App() {
           <div className="breadcrumbs"><button onClick={() => navigate('home')}>Home</button><Icon>chevron_right</Icon><button onClick={() => navigate('collections')}>Fashion Collections</button><Icon>chevron_right</Icon><span>{currentProduct.name}</span></div>
           <div className="product-detail-layout">
             <div className="product-gallery">
-              <div className="gallery-thumbnails">{currentProduct.images.map((image, index) => <button key={image} className={galleryIndex === index ? 'thumbnail selected' : 'thumbnail'} onClick={() => setGalleryIndex(index)} aria-label={`View image ${index + 1}`}><img src={image} alt="" /></button>)}</div>
-              <div className="gallery-main"><img src={currentProduct.images[galleryIndex]} alt={currentProduct.name} /></div>
+              <div className="gallery-thumbnails">{currentProduct.images.map((image, index) => <button key={image} className={galleryIndex === index ? 'thumbnail selected' : 'thumbnail'} onClick={() => { setGalleryIndex(index); setGalleryZoom((current) => ({ ...current, active: false })) }} aria-label={`View image ${index + 1}`}><img src={image} alt="" /></button>)}</div>
+              <div
+                className={galleryZoom.active ? 'gallery-main zoomed' : 'gallery-main'}
+                onMouseEnter={() => setGalleryZoom((current) => ({ ...current, active: true }))}
+                onMouseLeave={() => setGalleryZoom((current) => ({ ...current, active: false }))}
+                onMouseMove={(event) => {
+                  const bounds = event.currentTarget.getBoundingClientRect()
+                  const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100))
+                  const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100))
+                  setGalleryZoom({ active: true, x, y })
+                }}
+              >
+                <img
+                  src={currentProduct.images[galleryIndex]}
+                  alt={currentProduct.name}
+                  style={{ transformOrigin: `${galleryZoom.x}% ${galleryZoom.y}%` }}
+                />
+              </div>
             </div>
             <section className="product-info">
               <div className="product-info-heading"><p className="eyebrow">{currentProduct.category}<span>{currentProduct.sku}</span></p><h1>{currentProduct.name}</h1><p className="detail-price">{money(currentProduct.price)}</p></div>
