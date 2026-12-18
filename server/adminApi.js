@@ -1,10 +1,15 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const sessions = new Map()
 const maxRequestBytes = 16 * 1024
 const sessionLifetimeMs = 8 * 60 * 60 * 1000
+const credentialsPath = fileURLToPath(new URL('../data/admin-credentials.json', import.meta.url))
 let configuredEmail = process.env.SQB_ADMIN_EMAIL
 let configuredPassword = process.env.SQB_ADMIN_PASSWORD
+let writeQueue = Promise.resolve()
 
 function requestError(statusCode, message) {
   const error = new Error(message)
@@ -34,10 +39,74 @@ async function readJsonBody(request) {
   }
 }
 
-function safeEqual(left, right) {
-  const leftHash = createHash('sha256').update(left).digest()
-  const rightHash = createHash('sha256').update(right).digest()
-  return timingSafeEqual(leftHash, rightHash)
+async function readRecords() {
+  try {
+    const records = JSON.parse(await readFile(credentialsPath, 'utf8'))
+    if (!Array.isArray(records)) {
+      throw new Error('Admin credentials file must contain a JSON array.')
+    }
+    return records
+  } catch (error) {
+    if (error.code === 'ENOENT') return []
+    throw error
+  }
+}
+
+async function writeRecords(records) {
+  await mkdir(dirname(credentialsPath), { recursive: true })
+  const temporaryPath = `${credentialsPath}.${process.pid}.${randomUUID()}.tmp`
+  await writeFile(temporaryPath, `${JSON.stringify(records, null, 2)}\n`, 'utf8')
+  await rename(temporaryPath, credentialsPath)
+}
+
+function queueWrite(operation) {
+  const write = writeQueue.then(operation)
+  writeQueue = write.catch(() => {})
+  return write
+}
+
+async function findAdmin(email, password) {
+  const credentials = await readRecords()
+
+  if (credentials.length === 0 && configuredEmail && configuredPassword) {
+    return queueWrite(async () => {
+      const latestCredentials = await readRecords()
+      if (latestCredentials.length === 0) {
+        const normalizedEmail = configuredEmail.trim().toLowerCase()
+        const now = new Date().toISOString()
+        await writeRecords([{
+          id: randomUUID(),
+          email: normalizedEmail,
+          password: configuredPassword,
+          createdAt: now,
+        }])
+        latestCredentials.push({
+          email: normalizedEmail,
+          password: configuredPassword,
+        })
+      }
+      return latestCredentials
+    }).then(async (latestCredentials) => verifyAdmin(latestCredentials, email, password))
+  }
+
+  if (credentials.length === 0) {
+    throw requestError(503, 'Admin sign-in is not configured. Set SQB_ADMIN_EMAIL and SQB_ADMIN_PASSWORD on the server.')
+  }
+
+  return verifyAdmin(credentials, email, password)
+}
+
+async function verifyAdmin(credentials, email, password) {
+  const credential = credentials.find((record) => record.email === email)
+  if (typeof credential?.password !== 'string') {
+    throw requestError(401, 'Admin email or password is incorrect.')
+  }
+
+  const expected = Buffer.from(credential.password)
+  const actual = Buffer.from(password)
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+    throw requestError(401, 'Admin email or password is incorrect.')
+  }
 }
 
 export function requireAdmin(request) {
@@ -60,9 +129,6 @@ function sendJson(response, statusCode, body) {
 async function handleAdmin(request, response) {
   try {
     if (request.method === 'POST') {
-      if (!configuredEmail || !configuredPassword) {
-        throw requestError(503, 'Admin sign-in is not configured. Set SQB_ADMIN_EMAIL and SQB_ADMIN_PASSWORD on the server.')
-      }
       if (!request.headers['content-type']?.startsWith('application/json')) {
         throw requestError(415, 'Send admin sign-in details as JSON.')
       }
@@ -70,11 +136,10 @@ async function handleAdmin(request, response) {
       const payload = await readJsonBody(request)
       const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : ''
       const password = typeof payload.password === 'string' ? payload.password : ''
-      if (email.length > 254 || password.length > 128 ||
-        !safeEqual(email, configuredEmail.trim().toLowerCase()) ||
-        !safeEqual(password, configuredPassword)) {
+      if (email.length > 254 || password.length > 128) {
         throw requestError(401, 'Admin email or password is incorrect.')
       }
+      await findAdmin(email, password)
 
       const token = randomBytes(32).toString('hex')
       sessions.set(token, Date.now() + sessionLifetimeMs)
