@@ -1098,7 +1098,7 @@ function AdminPage({ catalog, onProductAdded, token, setToken, onAdminSignIn }) 
         <section className="admin-login-card">
           <p>{error || 'Use the shared sign-in section to access store management.'}</p>
           <button className="button button-primary" type="button" onClick={onAdminSignIn}>Admin sign in <Icon>arrow_forward</Icon></button>
-          <p className="admin-login-help">Configure SQB_ADMIN_EMAIL and SQB_ADMIN_PASSWORD in the server environment before signing in.</p>
+          <p className="admin-login-help">Admin credentials are stored in data/admin-credentials.json.</p>
         </section>
       )}
     </main>
